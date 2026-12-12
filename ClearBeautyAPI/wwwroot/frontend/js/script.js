@@ -28,7 +28,7 @@
             if (!response.ok) throw new Error('Ошибка сервера: ' + response.status);
             
             mastersData = await response.json();
-            applyFilters(); // Сразу применяем фильтры и рендерим
+            applyFilters();
         } catch (error) {
             console.error("Ошибка загрузки мастеров:", error);
             if (mastersGrid) mastersGrid.innerHTML = '<p style="padding:20px; color:red;">Не удалось загрузить мастеров. Проверьте подключение к API.</p>';
@@ -36,7 +36,7 @@
     }
 
     // ==========================================
-    // 4. РЕНДЕРИНГ КАРТОЧЕК (точная структура под ваш CSS)
+    // 4. РЕНДЕРИНГ КАРТОЧЕК
     // ==========================================
     function renderMasters(data) {
         if (!mastersGrid) return;
@@ -54,7 +54,6 @@
             card.dataset.homeVisit = master.homeVisit ? "true" : "false";
             card.dataset.openNow = master.openNow ? "true" : "false";
 
-            // Безопасные значения (защита от undefined)
             const name = master.name || "Без имени";
             const spec = master.specialization || "Бьюти-мастер";
             const rating = (master.rating == null || isNaN(master.rating)) ? "—" : Number(master.rating).toFixed(1);
@@ -64,7 +63,6 @@
             const imageUrl = master.imageUrl || "";
             const online = master.onlineBooking ? '<span class="online-badge">Онлайн-запись</span>' : "";
 
-            // SVG-заглушка, если фото нет или не загрузилось
             const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
             const fallbackSvg = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="%23eee8f5" width="100" height="100"/><text x="50" y="55" font-size="40" text-anchor="middle" fill="%23876bb0" font-family="Arial">${initials}</text></svg>`;
 
@@ -129,7 +127,7 @@
     });
 
     // ==========================================
-    // 6. ФИЛЬТРЫ (Ваша упрощённая логика + исправленные категории)
+    // 6. ФИЛЬТРЫ
     // ==========================================
     let searchText = "";
     let selectedCategory = "";
@@ -142,10 +140,8 @@
 
     function applyFilters() {
         let filtered = mastersData.filter(m => {
-            // Поиск
             if (searchText && !(m.name + " " + m.specialization).toLowerCase().includes(searchText)) return false;
             
-            // Категории (умный поиск по ключевым словам)
             if (selectedCategory) {
                 const spec = (m.specialization || "").toLowerCase();
                 const categories = {
@@ -162,7 +158,6 @@
                 if (!keywords.some(k => spec.includes(k))) return false;
             }
             
-            // Остальные фильтры
             if (selectedRating > 0 && m.rating < selectedRating) return false;
             if (m.distance > maxDistance) return false;
             if (onlineOnly && !m.onlineBooking) return false;
@@ -172,7 +167,6 @@
             return true;
         });
 
-        // Сортировка
         if (sortingType.includes("рейтинг")) {
             filtered.sort((a, b) => b.rating - a.rating);
         } else if (sortingType.includes("расстояни")) {
@@ -183,7 +177,6 @@
         updateCounter(filtered.length);
     }
 
-    // --- Обработчики событий фильтров ---
     if (searchInput) {
         searchInput.addEventListener("input", e => { 
             searchText = e.target.value.trim().toLowerCase(); 
@@ -230,7 +223,6 @@
         resetButton.addEventListener("click", () => location.reload());
     }
 
-    // === ИСПРАВЛЕННЫЙ ФИЛЬТР КАТЕГОРИЙ (работает и для верхних плиток, и для бокового меню) ===
     const CATEGORY_WORDS = ["маникюр", "стрижки", "окрашивание", "брови", "ресницы", "косметология", "макияж", "массаж"];
     
     function cleanCategoryText(el) {
@@ -242,12 +234,10 @@
         if (!el) return;
         
         const cat = cleanCategoryText(el);
-        if (!CATEGORY_WORDS.includes(cat)) return; // Клик не по категории
+        if (!CATEGORY_WORDS.includes(cat)) return;
 
-        // Переключаем категорию
         selectedCategory = (selectedCategory === cat) ? "" : cat;
 
-        // Синхронно подсвечиваем активный элемент везде (и в сайдбаре, и вверху)
         document.querySelectorAll("button, a, [class*='category'], [class*='tile']").forEach(item => {
             if (cleanCategoryText(item) === selectedCategory) {
                 item.classList.add("active");
@@ -274,10 +264,10 @@
     }
 
     // ==========================================
-    // 8. ПЕРЕХОД НА ПРОФИЛЬ (сохраняем ТОЛЬКО ID)
+    // 8. ПЕРЕХОД НА ПРОФИЛЬ
     // ==========================================
     document.addEventListener("click", function (event) {
-        if (event.target.closest(".favorite")) return; // Не открываем профиль при клике на сердечко
+        if (event.target.closest(".favorite")) return;
         const card = event.target.closest(".master-card");
         if (!card) return;
         
