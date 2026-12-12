@@ -6,6 +6,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Clear Beauty — поиск мастеров</title>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <link href="css/style_beauty.css" rel="stylesheet"/>
 </head>
 <body>
@@ -75,12 +77,13 @@
 <div class="filter-block">
 <h3>⌖   Расстояние</h3>
 <p class="filter-description">От вашего местоположения</p>
-
-<div class="range-labels">
-<span>1 км</span>
-<span>20 км</span>
-</div>
-<input max="20" min="1" type="range" value="5"/>
+<button type="button" class="map-filter-btn" id="open-map-filter">
+    <span class="map-filter-btn-icon" aria-hidden="true">⌖</span>
+    <span class="map-filter-btn-text">
+        <strong>На карте</strong>
+        <small id="map-filter-summary">Радиус не задан</small>
+    </span>
+</button>
 </div>
 <div class="filter-block">
 <h3>₽   Цена услуги</h3>
@@ -197,6 +200,37 @@
 </div>
 </main>
 
+<!-- Модалка фильтра по карте -->
+<div class="map-modal" id="map-filter-modal" hidden>
+    <div class="map-modal-backdrop" data-close-map></div>
+    <div class="map-modal-panel" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+        <header class="map-modal-header">
+            <div>
+                <h2 id="map-modal-title">Карта мастеров и салонов</h2>
+                <p class="map-modal-subtitle">Выберите радиус от вашего местоположения</p>
+            </div>
+            <button type="button" class="map-modal-close" data-close-map aria-label="Закрыть">×</button>
+        </header>
+        <div class="map-modal-toolbar">
+            <button type="button" class="map-locate-btn" id="map-locate-btn">Определить моё местоположение</button>
+            <label class="map-radius-control">
+                <span>Радиус: <strong id="map-radius-value">5</strong> км</span>
+                <input type="range" id="map-radius-slider" min="1" max="25" value="5" step="1"/>
+            </label>
+        </div>
+        <div id="distance-map" class="distance-map" aria-label="Карта"></div>
+        <footer class="map-modal-footer">
+            <p class="map-modal-hint" id="map-modal-hint">В радиусе: —</p>
+            <div class="map-modal-actions">
+                <button type="button" class="map-modal-secondary" id="map-filter-clear">Сбросить</button>
+                <button type="button" class="map-modal-primary" id="map-filter-apply">Применить</button>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="js/script.js"></script>
 </body>
 </html>
