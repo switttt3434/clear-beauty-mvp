@@ -23,14 +23,17 @@ namespace ClearBeautyAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Master>>> GetMasters([FromQuery] string? search)
         {
-            var query = _context.Masters.Include(m => m.Services).AsQueryable();
+            var query = _context.Masters
+                .Include(m => m.Services)
+                .AsNoTracking()
+                .AsQueryable();
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
                 query = query.Where(m =>
-                    m.Name.Contains(search) ||
-                    m.Specialization.Contains(search) ||
-                    m.District.Contains(search));
+                    (m.Name != null && m.Name.Contains(search)) ||
+                    (m.Specialization != null && m.Specialization.Contains(search)) ||
+                    (m.District != null && m.District.Contains(search)));
             }
 
             return await query.ToListAsync();
@@ -42,6 +45,7 @@ namespace ClearBeautyAPI.Controllers
         {
             var master = await _context.Masters
                 .Include(m => m.Services)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (master == null)
@@ -80,7 +84,7 @@ namespace ClearBeautyAPI.Controllers
             _context.Masters.Add(master);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetMasters), new { id = master.Id }, master);
+            return CreatedAtAction(nameof(GetMaster), new { id = master.Id }, master);
         }
 
         public class MasterCreateDto
