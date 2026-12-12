@@ -362,7 +362,7 @@ input[type="range"] {
     top: 0;
     width: 48%;
     height: 100%;
-    background-image: url("https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80");
+    background-image: url("../images/banner-hero.jpg");
     background-size: cover;
     background-position: center 35%;
     mask-image: linear-gradient(to right, transparent, black 25%);
@@ -1958,76 +1958,4 @@ input[type="range"] {
     .map-modal-primary {
         flex: 1;
     }
-}
-
-/* ===== РЕДАКТИРОВАНИЕ ПРОФИЛЯ ===== */
-
-/* Поле ввода вместо <strong> */
-.profile-field-input {
-    width: 100%;
-    border: 1px solid #d6c6eb;
-    background: #fff;
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 12px;
-    color: #39344c;
-    outline: none;
-    font-family: inherit;
-    font-weight: 500;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.profile-field-input:focus {
-    border-color: #a18acb;
-    box-shadow: 0 0 0 2px rgba(161, 138, 203, 0.15);
-}
-
-/* Кнопка "Отмена" (если захочешь добавить) */
-.cancel-edit-button {
-    border: 1px solid #e2d8f0;
-    background: white;
-    color: #846ba9;
-    padding: 8px 15px;
-    border-radius: 9px;
-    font-size: 11px;
-    margin-left: 8px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.cancel-edit-button:hover {
-    background: #f3eefb;
-}
-
-/* Анимация появления input'ов */
-.profile-field-input {
-    animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-2px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Невалидное поле (пустое) */
-.profile-field-input.invalid {
-    border-color: #e66b91;
-    background: #fff5f7;
-    animation: shake 0.3s ease;
-}
-
-.profile-field-input.invalid:focus {
-    box-shadow: 0 0 0 2px rgba(230, 107, 145, 0.2);
-}
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-4px); }
-    75% { transform: translateX(4px); }
 }

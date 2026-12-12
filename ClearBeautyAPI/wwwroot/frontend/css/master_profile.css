@@ -1,126 +1,418 @@
-document.addEventListener("DOMContentLoaded", async function () {
-    const container = document.getElementById("master-profile");
-    if (!container) return;
+﻿
+/* ==============================
+   ПРОФИЛЬ МАСТЕРА CLEAR BEAUTY
+============================== */
 
-    const masterId = localStorage.getItem("selectedMasterId");
-    if (!masterId) {
-        container.innerHTML = `<div class="master-profile-empty"><h2>Мастер не найден</h2><a href="index.html">Вернуться</a></div>`;
-        return;
+.master-profile-page {
+    max-width: 1180px;
+    margin: 40px auto;
+    padding: 0 25px 60px;
+    color: #40364d;
+}
+
+.profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 7%;
+    background: #fff;
+    border-bottom: 1px solid #eee8f4;
+}
+
+.profile-logo {
+    color: #9879b8;
+    text-decoration: none;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.profile-nav {
+    display: flex;
+    gap: 25px;
+}
+
+.profile-nav a {
+    color: #766783;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.profile-nav a:hover {
+    color: #a486c7;
+}
+
+.profile-loading {
+    text-align: center;
+    padding: 80px;
+}
+
+/* Основная карточка */
+
+.master-profile-main {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 35px;
+    padding: 30px;
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 8px 35px rgba(120, 90, 150, 0.08);
+}
+
+.master-profile-photo {
+    width: 100%;
+    height: 460px;
+    object-fit: cover;
+    border-radius: 20px;
+}
+
+.master-profile-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.master-profile-name {
+    font-size: 32px;
+    margin: 5px 0 12px;
+    color: #3c304b;
+}
+
+.master-profile-specialty {
+    color: #9677b8;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.master-profile-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #d6a348;
+    font-size: 17px;
+}
+
+.master-profile-rating span {
+    color: #74677e;
+    font-size: 14px;
+}
+
+.master-profile-description {
+    font-size: 15px;
+    color: #777080;
+    line-height: 1.8;
+}
+
+.master-profile-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.master-profile-tag {
+    padding: 9px 14px;
+    background: #f3edf9;
+    color: #9274b2;
+    border-radius: 30px;
+    font-size: 13px;
+}
+
+.master-profile-experience {
+    margin-top: 15px;
+    color: #61566f;
+    font-size: 15px;
+}
+
+.master-profile-experience strong {
+    color: #9879b8;
+}
+
+/* Общие секции */
+
+.profile-section {
+    margin-top: 35px;
+    padding: 30px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 5px 25px rgba(120, 90, 150, 0.05);
+}
+
+.profile-section-title {
+    font-size: 23px;
+    margin: 0 0 25px;
+    color: #40344f;
+}
+
+/* Место работы */
+
+.master-workplace {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #756981;
+    line-height: 1.6;
+}
+
+.master-workplace-name {
+    color: #9677b5;
+    font-weight: 600;
+    font-size: 17px;
+}
+
+.master-workplace-address {
+    font-size: 15px;
+}
+
+/* Услуги */
+
+.master-services-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.master-service-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 17px 20px;
+    background: #faf8fc;
+    border: 1px solid #f0eaf6;
+    border-radius: 13px;
+}
+
+.master-service-name {
+    color: #5b5069;
+    font-size: 15px;
+}
+
+.master-service-details {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.master-service-duration {
+    color: #a198ad;
+    font-size: 13px;
+}
+
+.master-service-price {
+    color: #9878b8;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Портфолио */
+
+.master-portfolio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.master-portfolio-item {
+    height: 220px;
+    border-radius: 15px;
+    overflow: hidden;
+    background: #f1eaf6;
+}
+
+.master-portfolio-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Отзывы */
+
+.master-reviews {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.master-review {
+    padding: 20px;
+    background: #faf8fc;
+    border-radius: 15px;
+}
+
+.master-review-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 10px;
+}
+
+.master-review-name {
+    font-weight: 600;
+    color: #544663;
+}
+
+.master-review-date {
+    color: #a69bb3;
+    font-size: 13px;
+}
+
+.master-review-stars {
+    color: #d6a348;
+    margin-bottom: 10px;
+}
+
+.master-review-text {
+    color: #777080;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+/* Запись */
+
+.master-booking {
+    background: linear-gradient(135deg, #f5effb, #fcfaff);
+}
+
+.master-booking-text {
+    color: #84768f;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.master-booking-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.master-booking-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #675975;
+    font-size: 14px;
+}
+
+.master-booking-form select,
+.master-booking-form input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #e5d9ef;
+    border-radius: 11px;
+    background: white;
+    color: #554966;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.master-booking-form select:focus,
+.master-booking-form input:focus {
+    border-color: #b69ad5;
+}
+
+.master-booking-submit {
+    margin-top: 8px;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    background: #b69ad5;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.master-booking-submit:hover {
+    background: #9f81c5;
+    transform: translateY(-1px);
+}
+
+/* Пустой профиль */
+
+.master-profile-empty {
+    text-align: center;
+    padding: 70px 20px;
+    background: white;
+    border-radius: 20px;
+    color: #786b88;
+}
+
+.master-profile-empty a {
+    color: #9879b8;
+}
+
+/* Адаптив */
+
+@media (max-width: 850px) {
+    .master-profile-main {
+        grid-template-columns: 1fr;
     }
 
-    container.innerHTML = '<p>Загрузка профиля...</p>';
-
-    try {
-        const response = await fetch(`/api/masters/${masterId}`);
-        if (!response.ok) throw new Error("Мастер не найден");
-        const master = await response.json();
-
-        const servicesHTML = (master.services || []).map(s => `
-            <div class="master-service-item">
-                <div class="master-service-name">${s.name}</div>
-                <div class="master-service-details">
-                    <span class="master-service-duration">${s.durationMinutes} мин</span>
-                    <span class="master-service-price">${s.price} ₽</span>
-                </div>
-            </div>`).join("");
-
-        const portfolioHTML = (master.portfolio || []).map(p => `
-            <div class="master-portfolio-item"><img src="${p.imageUrl}" alt="Работа"></div>`).join("");
-
-        const reviewsHTML = (master.reviews || []).map(r => `
-            <div class="master-review">
-                <div class="master-review-top">
-                    <span class="master-review-name">${r.clientName}</span>
-                    <span class="master-review-date">${new Date(r.createdAt).toLocaleDateString('ru-RU')}</span>
-                </div>
-                <div class="master-review-stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
-                <div class="master-review-text">${r.text}</div>
-            </div>`).join("");
-
-        const rating = parseFloat(master.rating) || 5;
-        const stars = "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating));
-
-        container.innerHTML = `
-            <section class="master-profile-main">
-                <div><img src="${master.imageUrl}" alt="${master.name}" class="master-profile-photo"></div>
-                <div class="master-profile-info">
-                    <h1 class="master-profile-name">${master.name}</h1>
-                    <div class="master-profile-specialty">${master.specialization}</div>
-                    <div class="master-profile-rating">${stars} <span>${rating.toFixed(1)} / 5 · ${(master.reviews || []).length} отзывов</span></div>
-                    <p class="master-profile-description">${master.description}</p>
-                    <div class="master-profile-experience">Опыт работы: <strong>${master.experience}</strong></div>
-                </div>
-            </section>
-            <section class="profile-section">
-                <h2 class="profile-section-title">Место работы</h2>
-                <div class="master-workplace">
-                    <div class="master-workplace-name">${master.salon}</div>
-                    <div class="master-workplace-address">📍 ${master.address}</div>
-                </div>
-            </section>
-            <section class="profile-section">
-                <h2 class="profile-section-title">Услуги и цены</h2>
-                <div class="master-services-list">${servicesHTML}</div>
-            </section>
-            <section class="profile-section">
-                <h2 class="profile-section-title">Работы мастера</h2>
-                <div class="master-portfolio">${portfolioHTML}</div>
-            </section>
-            <section class="profile-section">
-                <h2 class="profile-section-title">Отзывы (${(master.reviews || []).length})</h2>
-                <div class="master-reviews">${reviewsHTML}</div>
-            </section>
-            <section class="profile-section master-booking" id="booking">
-                <h2 class="profile-section-title">Запись к мастеру</h2>
-                <form class="master-booking-form" id="master-booking-form">
-                    <label>Услуга
-                        <select id="booking-service" required>
-                            <option value="">Выберите услугу</option>
-                            ${(master.services || []).map(s => `<option value="${s.id}">${s.name} — ${s.price} ₽</option>`).join("")}
-                        </select>
-                    </label>
-                    <label>Дата <input type="date" id="booking-date" required></label>
-                    <label>Время
-                        <select id="booking-time" required>
-                            <option>10:00</option><option>11:00</option><option>12:00</option>
-                            <option>13:00</option><option>14:00</option><option>15:00</option>
-                            <option>16:00</option><option>17:00</option><option>18:00</option>
-                        </select>
-                    </label>
-                    <label>Ваше имя <input type="text" id="booking-name" required></label>
-                    <label>Телефон <input type="tel" id="booking-phone" required></label>
-                    <button type="submit" class="master-booking-submit">Подтвердить запись</button>
-                </form>
-            </section>
-        `;
-
-        const dateInput = document.getElementById("booking-date");
-        const today = new Date();
-        dateInput.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
-
-        document.getElementById("master-booking-form").addEventListener("submit", async function (e) {
-            e.preventDefault();
-            const booking = {
-                serviceId: parseInt(document.getElementById("booking-service").value),
-                clientName: document.getElementById("booking-name").value,
-                clientPhone: document.getElementById("booking-phone").value,
-                bookingDate: document.getElementById("booking-date").value + "T" + document.getElementById("booking-time").value + ":00"
-            };
-            try {
-                const res = await fetch('/api/bookings', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(booking)
-                });
-                if (!res.ok) throw new Error("Ошибка");
-                const saved = await res.json();
-                alert(`Запись №${saved.id} создана!`);
-                this.reset();
-            } catch (err) {
-                alert("Ошибка: " + err.message);
-            }
-        });
-    } catch (error) {
-        container.innerHTML = `<div class="master-profile-empty"><h2>Ошибка</h2><p>${error.message}</p></div>`;
+    .master-profile-photo {
+        height: 400px;
     }
-});
+
+    .master-portfolio {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 550px) {
+    .master-profile-page {
+        padding: 0 12px 40px;
+        margin-top: 20px;
+    }
+
+    .profile-header {
+        padding: 18px;
+    }
+
+    .profile-logo {
+        font-size: 22px;
+    }
+
+    .profile-nav {
+        gap: 12px;
+    }
+
+    .profile-nav a {
+        font-size: 12px;
+    }
+
+    .master-profile-main,
+    .profile-section {
+        padding: 20px;
+    }
+
+    .master-profile-photo {
+        height: 320px;
+    }
+
+    .master-profile-name {
+        font-size: 26px;
+    }
+
+    .master-service-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .master-service-details {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .master-portfolio {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .master-portfolio-item {
+        height: 160px;
+    }
+
+    .master-review-top {
+        flex-direction: column;
+    }
+}
