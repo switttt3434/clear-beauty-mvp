@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         return;
     }
 
-    container.innerHTML = '<p>Загрузка профиля...</p>';
+    container.innerHTML = "<p>Загрузка профиля...</p>";
 
     try {
         const response = await fetch(`/api/masters/${masterId}`);
@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             <div class="master-review">
                 <div class="master-review-top">
                     <span class="master-review-name">${r.clientName}</span>
-                    <span class="master-review-date">${new Date(r.createdAt).toLocaleDateString('ru-RU')}</span>
+                    <span class="master-review-date">${new Date(r.createdAt).toLocaleDateString("ru-RU")}</span>
                 </div>
                 <div class="master-review-stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
                 <div class="master-review-text">${r.text}</div>
@@ -80,55 +80,96 @@ document.addEventListener("DOMContentLoaded", async function () {
             </section>
             <section class="profile-section master-booking" id="booking">
                 <h2 class="profile-section-title">Запись к мастеру</h2>
-                <form class="master-booking-form" id="master-booking-form">
-                    <label>Услуга
-                        <select id="booking-service" required>
-                            <option value="">Выберите услугу</option>
-                            ${(master.services || []).map(s => `<option value="${s.id}">${s.name} — ${s.price} ₽</option>`).join("")}
-                        </select>
-                    </label>
-                    <label>Дата <input type="date" id="booking-date" required></label>
-                    <label>Время
-                        <select id="booking-time" required>
-                            <option>10:00</option><option>11:00</option><option>12:00</option>
-                            <option>13:00</option><option>14:00</option><option>15:00</option>
-                            <option>16:00</option><option>17:00</option><option>18:00</option>
-                        </select>
-                    </label>
-                    <label>Ваше имя <input type="text" id="booking-name" required></label>
-                    <label>Телефон <input type="tel" id="booking-phone" required></label>
-                    <button type="submit" class="master-booking-submit">Подтвердить запись</button>
-                </form>
+                ${renderBookingBlock(master)}
             </section>
         `;
 
-        const dateInput = document.getElementById("booking-date");
-        const today = new Date();
-        dateInput.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
-
-        document.getElementById("master-booking-form").addEventListener("submit", async function (e) {
-            e.preventDefault();
-            const booking = {
-                serviceId: parseInt(document.getElementById("booking-service").value),
-                clientName: document.getElementById("booking-name").value,
-                clientPhone: document.getElementById("booking-phone").value,
-                bookingDate: document.getElementById("booking-date").value + "T" + document.getElementById("booking-time").value + ":00"
-            };
-            try {
-                const res = await fetch('/api/bookings', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(booking)
-                });
-                if (!res.ok) throw new Error("Ошибка");
-                const saved = await res.json();
-                alert(`Запись №${saved.id} создана!`);
-                this.reset();
-            } catch (err) {
-                alert("Ошибка: " + err.message);
-            }
-        });
+        bindBookingForm();
     } catch (error) {
         container.innerHTML = `<div class="master-profile-empty"><h2>Ошибка</h2><p>${error.message}</p></div>`;
     }
 });
+
+function escapeAttr(value) {
+    return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
+}
+
+function renderBookingBlock(master) {
+    const loggedIn = window.ClearBeautyAuth && ClearBeautyAuth.isLoggedIn();
+    if (!loggedIn) {
+        const next = "master_profile.html";
+        const authUrl = window.ClearBeautyAuth
+            ? ClearBeautyAuth.authPageUrl(next)
+            : ("auth.html?next=" + encodeURIComponent(next));
+        return `
+            <div class="booking-auth-gate">
+                Вы не вошли в аккаунт. Запись к мастеру доступна только после авторизации.
+                <br><a href="${authUrl}">Войти или зарегистрироваться</a>
+            </div>`;
+    }
+
+    const user = ClearBeautyAuth.getCurrentUser() || {};
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
+    const phone = user.phone || "";
+
+    return `
+        <form class="master-booking-form" id="master-booking-form">
+            <label>Услуга
+                <select id="booking-service" required>
+                    <option value="">Выберите услугу</option>
+                    ${(master.services || []).map(s => `<option value="${s.id}">${s.name} — ${s.price} ₽</option>`).join("")}
+                </select>
+            </label>
+            <label>Дата <input type="date" id="booking-date" required></label>
+            <label>Время
+                <select id="booking-time" required>
+                    <option>10:00</option><option>11:00</option><option>12:00</option>
+                    <option>13:00</option><option>14:00</option><option>15:00</option>
+                    <option>16:00</option><option>17:00</option><option>18:00</option>
+                </select>
+            </label>
+            <label>Ваше имя <input type="text" id="booking-name" required value="${escapeAttr(name)}"></label>
+            <label>Телефон <input type="tel" id="booking-phone" required value="${escapeAttr(phone)}"></label>
+            <button type="submit" class="master-booking-submit">Подтвердить запись</button>
+        </form>`;
+}
+
+function bindBookingForm() {
+    const form = document.getElementById("master-booking-form");
+    if (!form) return;
+
+    const dateInput = document.getElementById("booking-date");
+    const today = new Date();
+    dateInput.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!window.ClearBeautyAuth || !ClearBeautyAuth.isLoggedIn()) {
+            ClearBeautyAuth.requireAuth("master_profile.html");
+            return;
+        }
+
+        const booking = {
+            serviceId: parseInt(document.getElementById("booking-service").value),
+            clientName: document.getElementById("booking-name").value,
+            clientPhone: document.getElementById("booking-phone").value,
+            bookingDate: document.getElementById("booking-date").value + "T" + document.getElementById("booking-time").value + ":00"
+        };
+        try {
+            const res = await fetch("/api/bookings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(booking)
+            });
+            if (!res.ok) throw new Error("Ошибка");
+            const saved = await res.json();
+            alert(`Запись №${saved.id} создана!`);
+            this.reset();
+        } catch (err) {
+            alert("Ошибка: " + err.message);
+        }
+    });
+}

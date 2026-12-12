@@ -192,6 +192,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!offer) return;
 
+        if (!window.ClearBeautyAuth || !ClearBeautyAuth.isLoggedIn()) {
+            ClearBeautyAuth.requireAuth("offers.html");
+            return;
+        }
+
         alert(
             "Вы выбрали предложение:\n\n" +
         offer.title + "\n" +
