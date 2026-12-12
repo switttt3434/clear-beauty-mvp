@@ -362,7 +362,7 @@ input[type="range"] {
     top: 0;
     width: 48%;
     height: 100%;
-    background-image: url("https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80");
+    background-image: url("../images/banner-hero.jpg");
     background-size: cover;
     background-position: center 35%;
     mask-image: linear-gradient(to right, transparent, black 25%);

@@ -188,7 +188,9 @@
             rating: ratingFromApi ?? ratingFromMeta ?? (4.5 + ((Number(id) || 0) % 6) * 0.1),
             reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : 8 + ((Number(id) || 0) % 40),
             salon: raw.salon || raw.address || raw.Address || meta.address || raw.district || raw.District || meta.district || "",
-            imageUrl: raw.imageUrl || "",
+            imageUrl: (window.ClearBeautyImages
+                ? ClearBeautyImages.resolveMasterPhoto({ id, imageUrl: raw.imageUrl || meta.imageUrl || "" })
+                : (raw.imageUrl || "")),
             onlineBooking: meta.online != null ? Boolean(meta.online) : (raw.onlineBooking !== false),
             homeVisit: meta.home != null ? Boolean(meta.home) : Boolean(raw.homeVisit),
             openNow: meta.workingNow != null ? Boolean(meta.workingNow) : (raw.openNow !== false),
@@ -425,15 +427,13 @@
             const reviews = (master.reviewsCount == null) ? 0 : master.reviewsCount;
             const distance = (master.distance == null || isNaN(master.distance)) ? "—" : Number(master.distance).toFixed(1);
             const salon = master.salon || "";
-            const imageUrl = master.imageUrl || "";
+            const imageUrl = master.imageUrl
+                || (window.ClearBeautyImages ? ClearBeautyImages.masterPhoto(master.id) : "images/masters/master-01.jpg");
             const online = master.onlineBooking ? '<span class="online-badge">Онлайн-запись</span>' : "";
-
-            const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-            const fallbackSvg = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#eee8f5" width="100" height="100"/><text x="50" y="55" font-size="40" text-anchor="middle" fill="#876bb0" font-family="Arial">${initials}</text></svg>`)}`;
 
             card.innerHTML = `
                 <div class="master-photo">
-                    <img src="${imageUrl || fallbackSvg}" alt="${name}" data-fallback="${fallbackSvg}" onerror="this.onerror=null;this.src=this.dataset.fallback">
+                    <img src="${imageUrl}" alt="${name}" onerror="this.onerror=null;this.src='images/masters/master-01.jpg'">
                     ${online}
                 </div>
                 <div class="master-info">
