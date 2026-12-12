@@ -14,14 +14,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         const response = await fetch(`/api/masters/${masterId}`);
         if (!response.ok) throw new Error("Мастер не найден");
         const master = await response.json();
-        const photoUrl = (window.ClearBeautyImages
-            ? ClearBeautyImages.resolveMasterPhoto(master)
-            : (master.imageUrl || "images/masters/master-01.jpg"));
-        const portfolioItems = (master.portfolio && master.portfolio.length)
-            ? master.portfolio.map(p => p.imageUrl || p)
-            : (window.ClearBeautyImages
-                ? ClearBeautyImages.portfolioFor(master.specialization, master.id)
-                : ["images/offers/manicure.jpg", "images/offers/haircut.jpg", "images/offers/face-care.jpg"]);
 
         const servicesHTML = (master.services || []).map(s => `
             <div class="master-service-item">
@@ -32,8 +24,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 </div>
             </div>`).join("");
 
-        const portfolioHTML = portfolioItems.map(src => `
-            <div class="master-portfolio-item"><img src="${src}" alt="Работа"></div>`).join("");
+        const portfolioHTML = (master.portfolio || []).map(p => `
+            <div class="master-portfolio-item"><img src="${p.imageUrl}" alt="Работа"></div>`).join("");
 
         const reviewsHTML = (master.reviews || []).map(r => `
             <div class="master-review">
@@ -50,20 +42,20 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         container.innerHTML = `
             <section class="master-profile-main">
-                <div><img src="${photoUrl}" alt="${master.name}" class="master-profile-photo" onerror="this.src='images/masters/master-01.jpg'"></div>
+                <div><img src="${master.imageUrl}" alt="${master.name}" class="master-profile-photo"></div>
                 <div class="master-profile-info">
                     <h1 class="master-profile-name">${master.name}</h1>
                     <div class="master-profile-specialty">${master.specialization}</div>
                     <div class="master-profile-rating">${stars} <span>${rating.toFixed(1)} / 5 · ${(master.reviews || []).length} отзывов</span></div>
-                    <p class="master-profile-description">${master.description || "Описание скоро появится."}</p>
-                    ${master.experience ? `<div class="master-profile-experience">Опыт работы: <strong>${master.experience}</strong></div>` : ""}
+                    <p class="master-profile-description">${master.description}</p>
+                    <div class="master-profile-experience">Опыт работы: <strong>${master.experience}</strong></div>
                 </div>
             </section>
             <section class="profile-section">
                 <h2 class="profile-section-title">Место работы</h2>
                 <div class="master-workplace">
-                    <div class="master-workplace-name">${master.salon || master.district || "Салон / частный мастер"}</div>
-                    <div class="master-workplace-address">📍 ${[master.district, master.address].filter(Boolean).join(", ") || "Адрес не указан"}</div>
+                    <div class="master-workplace-name">${master.salon}</div>
+                    <div class="master-workplace-address">📍 ${master.address}</div>
                 </div>
             </section>
             <section class="profile-section">

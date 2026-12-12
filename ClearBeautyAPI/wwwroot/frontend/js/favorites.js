@@ -54,13 +54,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         const salon = master.salon || "";
         const online = master.onlineBooking ? '<span class="online-badge">Онлайн-запись</span>' : "";
 
-        const imageUrl = (window.ClearBeautyImages
-            ? ClearBeautyImages.resolveMasterPhoto(master)
-            : (master.imageUrl || "images/masters/master-01.jpg"));
+        const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+        const fallbackSvg = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="%23eee8f5" width="100" height="100"/><text x="50" y="55" font-size="40" text-anchor="middle" fill="%23876bb0" font-family="Arial">${initials}</text></svg>`;
+        const imageUrl = master.imageUrl || "";
 
         card.innerHTML = `
             <div class="master-photo">
-                <img src="${imageUrl}" alt="${name}" onerror="this.src='images/masters/master-01.jpg'">
+                <img src="${imageUrl || fallbackSvg}" alt="${name}" onerror="this.src='${fallbackSvg}'">
                 ${online}
             </div>
             <div class="master-info">
