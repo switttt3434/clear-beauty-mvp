@@ -189,7 +189,11 @@
             reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : 8 + ((Number(id) || 0) % 40),
             salon: raw.salon || raw.address || raw.Address || meta.address || raw.district || raw.District || meta.district || "",
             imageUrl: (window.ClearBeautyImages
-                ? ClearBeautyImages.resolveMasterPhoto({ id, imageUrl: raw.imageUrl || meta.imageUrl || "" })
+                ? ClearBeautyImages.resolveMasterPhoto({
+                    id,
+                    name: raw.name ?? raw.Name ?? meta.name,
+                    imageUrl: raw.imageUrl || meta.imageUrl || ""
+                })
                 : (raw.imageUrl || "")),
             onlineBooking: meta.online != null ? Boolean(meta.online) : (raw.onlineBooking !== false),
             homeVisit: meta.home != null ? Boolean(meta.home) : Boolean(raw.homeVisit),

@@ -1,14 +1,25 @@
 // Локальные фото вместо внешних ссылок
 window.ClearBeautyImages = {
-    masterPhoto: function (id) {
+    // Индивидуальные фото по id / имени
+    overrides: {
+        25: "images/masters/aigul-slovo.png",
+        "айгуль": "images/masters/aigul-slovo.png"
+    },
+
+    masterPhoto: function (id, name) {
+        const byId = this.overrides[Number(id)];
+        if (byId) return byId;
+        const byName = this.overrides[String(name || "").trim().toLowerCase()];
+        if (byName) return byName;
+
         const n = ((Math.abs(Number(id) || 1) - 1) % 8) + 1;
         return "images/masters/master-" + String(n).padStart(2, "0") + ".jpg";
     },
 
     resolveMasterPhoto: function (master) {
         const external = master && (master.imageUrl || master.ImageUrl || "");
-        if (external && !/^https?:\/\//i.test(external)) return external;
-        return this.masterPhoto(master && (master.id || master.Id));
+        if (external && !/^https?:\/\//i.test(external) && !String(external).includes("master-0")) return external;
+        return this.masterPhoto(master && (master.id || master.Id), master && (master.name || master.Name));
     },
 
     portfolioFor: function (specialization, id) {
