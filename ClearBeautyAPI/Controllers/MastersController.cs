@@ -49,5 +49,51 @@ namespace ClearBeautyAPI.Controllers
 
             return master;
         }
+
+        // POST: api/Masters
+        [HttpPost]
+        public async Task<ActionResult<Master>> CreateMaster([FromBody] MasterCreateDto dto)
+        {
+            var master = new Master
+            {
+                Name = dto.Name,
+                Specialization = dto.Specialization,
+                Phone = dto.Phone ?? string.Empty,
+                District = dto.District ?? string.Empty,
+                Address = dto.Address ?? string.Empty,
+                Description = dto.Description ?? string.Empty
+            };
+
+            if (dto.InitialServicePrice.HasValue && dto.InitialServicePrice.Value > 0)
+            {
+                master.Services.Add(new Service
+                {
+                    Name = string.IsNullOrWhiteSpace(dto.InitialServiceName)
+                        ? dto.Specialization
+                        : dto.InitialServiceName,
+                    Description = dto.Description ?? string.Empty,
+                    Price = dto.InitialServicePrice.Value,
+                    DurationMinutes = dto.InitialServiceDuration > 0 ? dto.InitialServiceDuration : 60
+                });
+            }
+
+            _context.Masters.Add(master);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetMasters), new { id = master.Id }, master);
+        }
+
+        public class MasterCreateDto
+        {
+            public string Name { get; set; } = string.Empty;
+            public string Specialization { get; set; } = string.Empty;
+            public string? Phone { get; set; }
+            public string? District { get; set; }
+            public string? Address { get; set; }
+            public string? Description { get; set; }
+            public string? InitialServiceName { get; set; }
+            public int? InitialServicePrice { get; set; }
+            public int InitialServiceDuration { get; set; } = 60;
+        }
     }
 }

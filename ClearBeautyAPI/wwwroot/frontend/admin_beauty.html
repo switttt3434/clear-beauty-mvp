@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель администратора — Clear Beauty</title>
+    <link rel="stylesheet" href="css/style_beauty.css">
+    <link rel="stylesheet" href="css/admin_beauty.css">
+</head>
+<body class="admin-body">
+
+    <header class="header">
+        <div class="logo">
+            <div class="logo-star">✦</div>
+            <div class="logo-text">
+                <h1>Clear Beauty</h1>
+                <p>Услуги · Мастера · Салоны · Косметика</p>
+            </div>
+        </div>
+       
+
+        </div>
+    </header>
+
+    <div class="admin-container">
+        <div class="admin-page-header">
+            <h1>Панель администратора</h1>
+            <p>Добавляйте новых мастеров, салоны и настраивайте параметры фильтрации</p>
+        </div>
+
+        <div class="admin-layout-grid">
+            <!-- Левая навигация в стиле личного кабинета -->
+            <aside class="admin-sidebar">
+                <div class="admin-profile-box">
+                    <div class="admin-avatar">АД</div>
+                    <div class="admin-info">
+                        <h3>Администратор</h3>
+                        <span>Управление Clear Beauty</span>
+                    </div>
+                </div>
+
+                <button type="button" class="admin-menu-item active" data-target="add-section">
+                    <span>+</span> Добавить мастера
+                </button>
+                <button type="button" class="admin-menu-item" data-target="list-section">
+                    <span>☰</span> Все мастера (<span id="countBadge">0</span>)
+                </button>
+
+                <a href="index.html" class="admin-back-link">← Вернуться к поиску</a>
+            </aside>
+
+            <!-- Основная рабочая область -->
+            <main class="admin-main-content">
+                <!-- Карточка добавления мастера -->
+                <section class="admin-card" id="add-section">
+                    <div class="admin-card-header">
+                        <h2>Новый мастер или салон</h2>
+                    </div>
+
+                    <form id="masterForm">
+                        <div class="admin-form-grid">
+                            <div class="admin-form-group">
+                                <label for="masterName">Имя и фамилия мастера / Название салона *</label>
+                                <input type="text" id="masterName" class="admin-form-control" placeholder="Например: Елена Петрова" required>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterCategory">Категория услуги (фильтр категорий) *</label>
+                                <select id="masterCategory" class="admin-form-control" required>
+                                    <option value="Маникюр">Маникюр</option>
+                                    <option value="Стрижки">Стрижки</option>
+                                    <option value="Окрашивание">Окрашивание</option>
+                                    <option value="Брови">Брови</option>
+                                    <option value="Ресницы">Ресницы</option>
+                                    <option value="Косметология">Косметология</option>
+                                    <option value="Макияж">Макияж</option>
+                                    <option value="Массаж">Массаж</option>
+                                </select>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterRole">Специализация (подпись в карточке) *</label>
+                                <input type="text" id="masterRole" class="admin-form-control" placeholder="Например: Мастер маникюра" required>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterPrice">Минимальная цена услуги, ₽ (фильтр цены) *</label>
+                                <input type="number" id="masterPrice" class="admin-form-control" min="100" step="100" placeholder="1500" required>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterDistance">Расстояние от клиента, км (фильтр расстояния)</label>
+                                <input type="number" id="masterDistance" class="admin-form-control" min="0.1" max="50" step="0.1" value="2.5">
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterRating">Начальный рейтинг (фильтр рейтинга)</label>
+                                <select id="masterRating" class="admin-form-control">
+                                    <option value="5.0">5.0 ★</option>
+                                    <option value="4.8">4.8 ★ (4.5+)</option>
+                                    <option value="4.5">4.5 ★ (4.5+)</option>
+                                    <option value="4.2">4.2 ★ (4+)</option>
+                                    <option value="0">Новый мастер (без рейтинга)</option>
+                                </select>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterPhone">Телефон</label>
+                                <input type="tel" id="masterPhone" class="admin-form-control" placeholder="+7 (999) 000-00-00">
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterDistrict">Район / округ</label>
+                                <input type="text" id="masterDistrict" class="admin-form-control" placeholder="Например: Центральный">
+                            </div>
+
+                            <div class="admin-form-group full-width">
+                                <label for="masterAddress">Адрес салона или кабинета</label>
+                                <input type="text" id="masterAddress" class="admin-form-control" placeholder="Улица, дом">
+                            </div>
+
+                            <div class="admin-form-group full-width">
+                                <label for="masterDescription">Описание / услуги мастера</label>
+                                <input type="text" id="masterDescription" class="admin-form-control" placeholder="Краткое описание специализации и услуг">
+                            </div>
+                        </div>
+
+                        <div class="admin-form-actions">
+                            <button type="reset" class="admin-btn admin-btn-secondary">Очистить</button>
+                            <button type="submit" class="admin-btn admin-btn-primary">Добавить мастера</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Карточка со списком добавленных мастеров -->
+                <section class="admin-card" id="list-section">
+                    <div class="admin-card-header">
+                        <h2>Добавленные мастера в базе</h2>
+                    </div>
+
+                    <div class="admin-master-list" id="mastersList"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/admin_beauty.js"></script>
+</body>
+</html>
