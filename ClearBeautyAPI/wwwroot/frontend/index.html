@@ -1,201 +1,137 @@
-﻿
-<!DOCTYPE html>
-
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Clear Beauty — поиск мастеров</title>
-<link href="css/style_beauty.css" rel="stylesheet"/>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Clear Beauty — поиск мастеров</title>
+    <link href="css/style_beauty.css" rel="stylesheet"/>
 </head>
 <body>
 <!-- ШАПКА -->
 <header class="header">
-<div class="logo">
-<div class="logo-star">✦</div>
-<div class="logo-text">
-<h1>Clear Beauty</h1>
-<p>Услуги · Мастера · Салоны · Косметика</p>
-</div>
-</div>
-<div class="header-search">
-<span class="search-icon">⌕</span>
-<input placeholder="Поиск мастера, услуги или салона..." type="text"/>
-<div class="location"> Ижевск</div>
-</div>
-<div class="header-actions">
-
-    <!-- Избранное -->
-    <a aria-label="Избранное"
-       class="icon-button favorite-icon"
-       href="favorites_beauty.html"
-       title="Избранное">
-
-        <svg fill="none"
-             height="23"
-             stroke="currentColor"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             stroke-width="1.6"
-             viewBox="0 0 24 24"
-             width="23">
-
-            <path d="M20.8 4.6a5.2 5.2 0 0 0-7.4 0L12 6l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 20l8.2-8a5.2 5.2 0 0 0 .6-7.4z"></path>
-
-        </svg>
-    </a>
-
-    <!-- Профиль -->
-    <a aria-label="Профиль"
-       class="icon-button profile-icon"
-       href="profile_beauty.html"
-       title="Профиль">
-
-        <svg fill="none"
-             height="23"
-             stroke="currentColor"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             stroke-width="1.6"
-             viewBox="0 0 24 24"
-             width="23">
-
-            <circle cx="12" cy="8" r="3.5"></circle>
-            <path d="M5 20c0-3.5 3.1-5.7 7-5.7s7 2.2 7 5.7"></path>
-
-        </svg>
-    </a>
-
-</div>
+    <div class="logo">
+        <div class="logo-star">✦</div>
+        <div class="logo-text">
+            <h1>Clear Beauty</h1>
+            <p>Услуги · Мастера · Салоны · Косметика</p>
+        </div>
+    </div>
+    <div class="header-search">
+        <span class="search-icon">⌕</span>
+        <input placeholder="Поиск мастера, услуги или салона..." type="text"/>
+        <div class="location"> Ижевск</div>
+    </div>
+    <div class="header-actions">
+        <a aria-label="Избранное" class="icon-button favorite-icon" href="favorites_beauty.html" title="Избранное">
+            <svg fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="23">
+                <path d="M20.8 4.6a5.2 5.2 0 0 0-7.4 0L12 6l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 20l8.2-8a5.2 5.2 0 0 0 .6-7.4z"></path>
+            </svg>
+        </a>
+        <a aria-label="Профиль" class="icon-button profile-icon" href="profile_beauty.html" title="Профиль">
+            <svg fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="23">
+                <circle cx="12" cy="8" r="3.5"></circle>
+                <path d="M5 20c0-3.5 3.1-5.7 7-5.7s7 2.2 7 5.7"></path>
+            </svg>
+        </a>
+    </div>
 </header>
+
 <!-- ОСНОВНОЙ КОНТЕНТ -->
 <main class="layout">
-<!-- БОКОВЫЕ ФИЛЬТРЫ -->
-<aside class="filters">
-<div class="filter-block">
-<h3>⌖   Расстояние</h3>
-<p class="filter-description">От вашего местоположения</p>
-<button type="button" class="map-filter-btn" id="open-map-filter">
-    <span class="map-filter-btn-icon" aria-hidden="true">⌖</span>
-    <span class="map-filter-btn-text">
-        <strong>На карте</strong>
-        <small id="map-filter-summary">Радиус не задан</small>
-    </span>
-</button>
-</div>
-<div class="filter-block">
-<h3>₽   Цена услуги</h3>
-<p class="filter-description">Выберите диапазон</p>
-<div class="range-labels">
-<span>от 500 ₽</span>
-<span>до 10 000 ₽</span>
-</div>
-<input aria-label="Максимальная цена услуги" class="price-range" max="10000" min="500" type="range" value="5000"/>
-</div>
-<div class="filter-block">
-<h3>☆   Рейтинг</h3>
-<p class="filter-description">Минимальный рейтинг</p>
-<div class="rating-filters"><input checked="checked" class="css-filter-radio" id="ratingAny" name="rating-filter" type="radio"/><label class="rating-option" for="ratingAny">☆<br/><small>Любой</small></label><input class="css-filter-radio" id="rating4" name="rating-filter" type="radio"/><label class="rating-option" for="rating4">☆<br/><small>4+</small></label><input class="css-filter-radio" id="rating45" name="rating-filter" type="radio"/><label class="rating-option" for="rating45">☆<br/><small>4.5+</small></label><input class="css-filter-radio" id="rating5" name="rating-filter" type="radio"/><label class="rating-option" for="rating5">☆<br/><small>5</small></label></div>
-</div>
-<div class="filter-block toggle-block">
-<div class="toggle-row">
-<span>▣   Онлайн-запись</span>
-<input checked="" type="checkbox"/>
-</div>
-<div class="toggle-row">
-<span>⌂   Мастер на дом</span>
-<input type="checkbox"/>
-</div>
-<div class="toggle-row">
-<span>◷   Работает сейчас</span>
-<input type="checkbox"/>
-</div>
-</div>
-<div class="filter-block categories-filter">
-<h3>▦   Категории</h3>
-<div class="category-filter-list"><input checked="checked" class="css-filter-radio" id="catAny" name="category-filter" type="radio"/><label class="category-filter-item" for="catAny">Все категории</label><input class="css-filter-radio" id="catManicure" name="category-filter" type="radio"/><label class="category-filter-item" for="catManicure">Маникюр</label><input class="css-filter-radio" id="catHair" name="category-filter" type="radio"/><label class="category-filter-item" for="catHair">Стрижки</label><input class="css-filter-radio" id="catColor" name="category-filter" type="radio"/><label class="category-filter-item" for="catColor">Окрашивание</label><input class="css-filter-radio" id="catBrows" name="category-filter" type="radio"/><label class="category-filter-item" for="catBrows">Брови</label><input class="css-filter-radio" id="catLashes" name="category-filter" type="radio"/><label class="category-filter-item" for="catLashes">Ресницы</label><input class="css-filter-radio" id="catCosmetology" name="category-filter" type="radio"/><label class="category-filter-item" for="catCosmetology">Косметология</label><input class="css-filter-radio" id="catMakeup" name="category-filter" type="radio"/><label class="category-filter-item" for="catMakeup">Макияж</label><input class="css-filter-radio" id="catMassage" name="category-filter" type="radio"/><label class="category-filter-item" for="catMassage">Массаж</label></div>
-</div>
-<button class="reset-filters">⟳   Сбросить фильтры</button>
-</aside>
-<!-- ПРАВАЯ ЧАСТЬ -->
-<div class="content">
-<!-- БАННЕР -->
-<section class="banner">
-<div class="banner-content">
-<h2>Порадуй себя<br/>любимой процедурой</h2>
-<p>Скидка 15% на первое посещение</p>
-<a href="offers.html" class="banner-button">Подробнее</a></div>
-<div class="banner-image"></div>
-<div class="banner-dots">
-<span class="active"></span>
-<span></span>
-<span></span>
-<span></span>
-</div>
-</section>
-<!-- КАТЕГОРИИ -->
-<section class="popular-categories">
-<div class="section-heading">
-<h2>Популярные категории</h2>
-<a href="#">Все категории →</a>
-</div>
-<div class="category-grid">
-<div class="category-card">
-<div class="category-icon">♧</div>
-<p>Маникюр</p>
-</div>
-<div class="category-card">
-<div class="category-icon">⌁</div>
-<p>Стрижки</p>
-</div>
-<div class="category-card">
-<div class="category-icon">♧</div>
-<p>Окрашивание</p>
-</div>
-<div class="category-card">
-<div class="category-icon">◎</div>
-<p>Брови</p>
-</div>
-<div class="category-card">
-<div class="category-icon">⌁</div>
-<p>Ресницы</p>
-</div>
-<div class="category-card">
-<div class="category-icon">♙</div>
-<p>Косметология</p>
-</div>
-<div class="category-card">
-<div class="category-icon">♡</div>
-<p>Макияж</p>
-</div>
-<div class="category-card">
-<div class="category-icon">♧</div>
-<p>Массаж</p>
-</div>
-</div>
-</section>
-<!-- СПИСОК МАСТЕРОВ -->
-<section class="masters-section">
-<div class="masters-heading">
-<h2 class="masters-heading">Найдено <span id="masters-count">0</span> мастеров и салонов</h2>
+    <!-- БОКОВЫЕ ФИЛЬТРЫ -->
+    <aside class="filters">
+        <div class="filter-block">
+            <h3>⌖ Расстояние</h3>
+            <p class="filter-description">От вашего местоположения</p>
+            <button type="button" class="map-filter-btn" id="open-map-filter">
+                <span class="map-filter-btn-icon" aria-hidden="true">⌖</span>
+                <span class="map-filter-btn-text">
+                    <strong>На карте</strong>
+                    <small id="map-filter-summary">Радиус не задан</small>
+                </span>
+            </button>
+        </div>
 
-<div class="sorting">
-    <label>Сортировать:</label>
-    <select>
-        <option>По популярности</option>
-        <option>По рейтингу</option>
-        <option>По цене</option>
-        <option>По расстоянию</option>
-    </select>
-</div>
-</div>
-<div class="masters-grid" id="masters-grid">
-    <div class="loading-state">Загрузка мастеров...</div>
-</div>
-</article>
-</div>
-</section>
-</div>
+        <div class="filter-block">
+            <h3>₽ Цена услуги</h3>
+            <p class="filter-description">Выберите диапазон</p>
+            <div class="range-labels">
+                <span>от 500 ₽</span>
+                <span>до 10 000 ₽</span>
+            </div>
+            <input aria-label="Максимальная цена услуги" class="price-range" max="10000" min="500" type="range" value="5000"/>
+        </div>
+
+        <div class="filter-block">
+            <h3>☆ Рейтинг</h3>
+            <p class="filter-description">Минимальный рейтинг</p>
+            <div class="rating-filters">
+                <input checked="checked" class="css-filter-radio" id="ratingAny" name="rating-filter" type="radio"/>
+                <label class="rating-option" for="ratingAny">☆<br/><small>Любой</small></label>
+                <input class="css-filter-radio" id="rating4" name="rating-filter" type="radio"/>
+                <label class="rating-option" for="rating4">☆<br/><small>4+</small></label>
+                <input class="css-filter-radio" id="rating45" name="rating-filter" type="radio"/>
+                <label class="rating-option" for="rating45">☆<br/><small>4.5+</small></label>
+                <input class="css-filter-radio" id="rating5" name="rating-filter" type="radio"/>
+                <label class="rating-option" for="rating5">☆<br/><small>5</small></label>
+            </div>
+        </div>
+
+        <div class="filter-block categories-filter">
+            <h3>▦ Категории</h3>
+            <div class="category-filter-list">
+                <button class="category-filter-item active" data-category="">Все категории</button>
+                <button class="category-filter-item" data-category="manicure">Маникюр</button>
+                <button class="category-filter-item" data-category="hair">Стрижки</button>
+                <button class="category-filter-item" data-category="color">Окрашивание</button>
+                <button class="category-filter-item" data-category="brows">Брови</button>
+                <button class="category-filter-item" data-category="lashes">Ресницы</button>
+                <button class="category-filter-item" data-category="cosmetology">Косметология</button>
+                <button class="category-filter-item" data-category="makeup">Макияж</button>
+                <button class="category-filter-item" data-category="massage">Массаж</button>
+            </div>
+        </div>
+
+        <button class="reset-filters">⟳ Сбросить фильтры</button>
+    </aside>
+
+    <!-- ПРАВАЯ ЧАСТЬ -->
+    <div class="content">
+        <!-- БАННЕР -->
+        <section class="banner">
+            <div class="banner-content">
+                <h2>Порадуй себя<br/>любимой процедурой</h2>
+                <p>Скидка 15% на первое посещение</p>
+                <a href="offers.html" class="banner-button">Подробнее</a>
+            </div>
+            <div class="banner-image"></div>
+            <div class="banner-dots">
+                <span class="active"></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </section>
+
+        <!-- СПИСОК МАСТЕРОВ -->
+        <section class="masters-section">
+            <div class="masters-heading">
+                <h2>Найдено <span id="masters-count">0</span> мастеров и салонов</h2>
+                <div class="sorting">
+                    <label>Сортировать:</label>
+                    <select>
+                        <option>По популярности</option>
+                        <option>По рейтингу</option>
+                        <option>По цене</option>
+                        <option>По расстоянию</option>
+                    </select>
+                </div>
+            </div>
+            <div class="masters-grid" id="masters-grid">
+                <div class="loading-state">Загрузка мастеров...</div>
+            </div>
+        </section>
+    </div>
 </main>
 
 <!-- Модалка фильтра по карте -->
@@ -229,7 +165,6 @@
     </div>
 </div>
 
-<script src="js/local-images.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>

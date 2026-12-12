@@ -6,7 +6,6 @@
     const mastersGrid = document.getElementById("masters-grid") || document.querySelector(".masters-grid");
     const priceSlider = document.querySelector(".filters input.price-range");
     const ratingButtons = document.querySelectorAll(".rating-option");
-    const toggleCheckboxes = document.querySelectorAll(".toggle-block input[type='checkbox']");
     const sortingSelect = document.querySelector(".sorting select");
     const resetButton = document.querySelector(".reset-filters");
     const mastersHeading = document.querySelector(".masters-heading h2");
@@ -24,7 +23,7 @@
     // ==========================================
     // 2. ГЕО / КАРТА
     // ==========================================
-    const CITY_CENTER = { lat: 56.852744, lng: 53.211463 }; // Ижевск
+    const CITY_CENTER = { lat: 56.852744, lng: 53.211463 };
     const DISTRICT_COORDS = {
         "центр": { lat: 56.8498, lng: 53.2045 },
         "центральный": { lat: 56.8498, lng: 53.2045 },
@@ -38,7 +37,7 @@
     let mastersData = [];
     let userLocation = { ...CITY_CENTER };
     let draftRadiusKm = 5;
-    let appliedRadiusKm = null; // null = фильтр по расстоянию выключен
+    let appliedRadiusKm = null;
     let distanceFilterEnabled = false;
 
     let mapInstance = null;
@@ -49,26 +48,14 @@
     const mapPlaceholder = document.getElementById("distance-map-placeholder");
 
     const LEAFLET_SOURCES = [
-        {
-            css: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
-            js: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
-        },
-        {
-            css: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css",
-            js: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
-        },
-        {
-            css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
-            js: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        }
+        { css: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", js: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" },
+        { css: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css", js: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" },
+        { css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", js: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" }
     ];
 
     function loadStylesheet(href) {
         return new Promise((resolve, reject) => {
-            if (document.querySelector(`link[data-leaflet-css="${href}"]`)) {
-                resolve();
-                return;
-            }
+            if (document.querySelector(`link[data-leaflet-css="${href}"]`)) { resolve(); return; }
             const link = document.createElement("link");
             link.rel = "stylesheet";
             link.href = href;
@@ -81,10 +68,7 @@
 
     function loadScript(src) {
         return new Promise((resolve, reject) => {
-            if (typeof L !== "undefined") {
-                resolve();
-                return;
-            }
+            if (typeof L !== "undefined") { resolve(); return; }
             const existing = document.querySelector(`script[data-leaflet-js="${src}"]`);
             if (existing) {
                 existing.addEventListener("load", () => resolve());
@@ -104,7 +88,6 @@
     async function loadLeaflet() {
         if (typeof L !== "undefined") return true;
         if (leafletLoading) return leafletLoading;
-
         leafletLoading = (async () => {
             let lastError = null;
             for (const source of LEAFLET_SOURCES) {
@@ -112,14 +95,11 @@
                     await loadStylesheet(source.css);
                     await loadScript(source.js);
                     if (typeof L !== "undefined") return true;
-                } catch (err) {
-                    lastError = err;
-                }
+                } catch (err) { lastError = err; }
             }
             console.error("Не удалось загрузить Leaflet", lastError);
             return false;
         })();
-
         return leafletLoading;
     }
 
@@ -140,51 +120,35 @@
         const id = Number(master.id) || 0;
         const angle = ((id * 47) % 360) * (Math.PI / 180);
         const radius = 0.004 + ((id * 13) % 7) * 0.0012;
-        return {
-            lat: base.lat + Math.cos(angle) * radius,
-            lng: base.lng + Math.sin(angle) * radius
-        };
+        return { lat: base.lat + Math.cos(angle) * radius, lng: base.lng + Math.sin(angle) * radius };
     }
 
-    // Мета из админки (рейтинг/флаги) — в localStorage, в API этих полей нет
     const ADMIN_META_KEY = "clearBeautyAdminMasters";
     function getAdminMetaMap() {
         try {
             const raw = JSON.parse(localStorage.getItem(ADMIN_META_KEY) || "{}");
             return raw && typeof raw === "object" ? raw : {};
-        } catch {
-            return {};
-        }
+        } catch { return {}; }
     }
 
     function enrichMaster(raw, adminMetaMap = getAdminMetaMap()) {
         const id = raw.id ?? raw.Id;
         const meta = adminMetaMap[id] || adminMetaMap[String(id)] || {};
-        const coords = coordsForMaster({
-            ...raw,
-            district: raw.district ?? raw.District ?? meta.district,
-            id
-        });
+        const coords = coordsForMaster({ ...raw, district: raw.district ?? raw.District ?? meta.district, id });
         const distance = haversineKm(userLocation, coords);
         const services = Array.isArray(raw.services) ? raw.services : (raw.Services || []);
         const servicePrices = services.map(s => Number(s.price ?? s.Price) || 0).filter(p => p > 0);
-        const minPrice = servicePrices.length
-            ? Math.min(...servicePrices)
-            : (meta.price > 0 ? Number(meta.price) : null);
-
+        const minPrice = servicePrices.length ? Math.min(...servicePrices) : (meta.price > 0 ? Number(meta.price) : null);
         const ratingFromMeta = meta.rating != null ? Number(meta.rating) : null;
         const ratingFromApi = raw.rating != null ? Number(raw.rating) : null;
 
         return {
-            ...raw,
-            id,
+            ...raw, id,
             name: raw.name ?? raw.Name ?? meta.name,
             specialization: raw.specialization ?? raw.Specialization ?? meta.specialization ?? meta.category,
             district: raw.district ?? raw.District ?? meta.district ?? "",
             address: raw.address ?? raw.Address ?? meta.address ?? "",
-            lat: coords.lat,
-            lng: coords.lng,
-            distance,
+            lat: coords.lat, lng: coords.lng, distance,
             rating: ratingFromApi ?? ratingFromMeta ?? (4.5 + ((Number(id) || 0) % 6) * 0.1),
             reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : 8 + ((Number(id) || 0) % 40),
             salon: raw.salon || raw.address || raw.Address || meta.address || raw.district || raw.District || meta.district || "",
@@ -197,10 +161,7 @@
     }
 
     function recomputeDistances() {
-        mastersData = mastersData.map(m => ({
-            ...m,
-            distance: haversineKm(userLocation, { lat: m.lat, lng: m.lng })
-        }));
+        mastersData = mastersData.map(m => ({ ...m, distance: haversineKm(userLocation, { lat: m.lat, lng: m.lng }) }));
     }
 
     function updateMapFilterSummary() {
@@ -220,88 +181,41 @@
 
     function updateMapHint() {
         if (!mapModalHint) return;
-        const n = countInRadius(draftRadiusKm);
-        mapModalHint.textContent = `В радиусе ${draftRadiusKm} км: ${n}`;
+        mapModalHint.textContent = `В радиусе ${draftRadiusKm} км: ${countInRadius(draftRadiusKm)}`;
     }
 
     function ensureMap() {
         if (mapInstance || typeof L === "undefined") return false;
-
-        mapInstance = L.map("distance-map", {
-            zoomControl: true,
-            attributionControl: true
-        }).setView([userLocation.lat, userLocation.lng], 12);
-
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap"
-        }).addTo(mapInstance);
-
+        mapInstance = L.map("distance-map", { zoomControl: true, attributionControl: true }).setView([userLocation.lat, userLocation.lng], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mapInstance);
         mastersLayer = L.layerGroup().addTo(mapInstance);
-
-        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
-            radius: 9,
-            color: "#5b3f8c",
-            weight: 2,
-            fillColor: "#8b6fbf",
-            fillOpacity: 0.95
-        }).addTo(mapInstance).bindPopup("Вы здесь");
-
-        radiusCircle = L.circle([userLocation.lat, userLocation.lng], {
-            radius: draftRadiusKm * 1000,
-            color: "#8b6fbf",
-            weight: 2,
-            fillColor: "#cbb9e6",
-            fillOpacity: 0.18
-        }).addTo(mapInstance);
-
+        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], { radius: 9, color: "#5b3f8c", weight: 2, fillColor: "#8b6fbf", fillOpacity: 0.95 }).addTo(mapInstance).bindPopup("Вы здесь");
+        radiusCircle = L.circle([userLocation.lat, userLocation.lng], { radius: draftRadiusKm * 1000, color: "#8b6fbf", weight: 2, fillColor: "#cbb9e6", fillOpacity: 0.18 }).addTo(mapInstance);
         return true;
     }
 
     function refreshMapMarkers() {
         if (!mapInstance || !mastersLayer || typeof L === "undefined") return;
-
         mastersLayer.clearLayers();
         mastersData.forEach(master => {
             const inRadius = master.distance <= draftRadiusKm;
-            const marker = L.circleMarker([master.lat, master.lng], {
-                radius: 7,
-                color: inRadius ? "#4a7c59" : "#9a90a8",
-                weight: 2,
-                fillColor: inRadius ? "#6fbf8a" : "#d5cfe0",
-                fillOpacity: inRadius ? 0.95 : 0.55
-            });
-
-            const name = master.name || "Мастер";
-            const place = master.salon || master.address || master.district || "Ижевск";
-            marker.bindPopup(
-                `<strong>${name}</strong>${master.specialization || ""}<br/>${place}<br/>${master.distance.toFixed(1)} км`
-            );
+            const marker = L.circleMarker([master.lat, master.lng], { radius: 7, color: inRadius ? "#4a7c59" : "#9a90a8", weight: 2, fillColor: inRadius ? "#6fbf8a" : "#d5cfe0", fillOpacity: inRadius ? 0.95 : 0.55 });
+            marker.bindPopup(`<strong>${master.name || "Мастер"}</strong>${master.specialization || ""}<br/>${master.salon || master.address || master.district || "Ижевск"}<br/>${master.distance.toFixed(1)} км`);
             mastersLayer.addLayer(marker);
         });
-
         if (userMarker) userMarker.setLatLng([userLocation.lat, userLocation.lng]);
-        if (radiusCircle) {
-            radiusCircle.setLatLng([userLocation.lat, userLocation.lng]);
-            radiusCircle.setRadius(draftRadiusKm * 1000);
-        }
-
+        if (radiusCircle) { radiusCircle.setLatLng([userLocation.lat, userLocation.lng]); radiusCircle.setRadius(draftRadiusKm * 1000); }
         updateMapHint();
     }
 
     function fitMapToContent() {
         if (!mapInstance || typeof L === "undefined") return;
         try {
-            if (radiusCircle) {
-                mapInstance.fitBounds(radiusCircle.getBounds().pad(0.15));
-                return;
-            }
+            if (radiusCircle) { mapInstance.fitBounds(radiusCircle.getBounds().pad(0.15)); return; }
             const bounds = L.latLngBounds([[userLocation.lat, userLocation.lng]]);
             mastersData.forEach(m => bounds.extend([m.lat, m.lng]));
             if (bounds.isValid()) mapInstance.fitBounds(bounds.pad(0.2));
-        } catch (err) {
-            console.warn("Не удалось подогнать карту", err);
-        }
+        } catch (err) { console.warn("Не удалось подогнать карту", err); }
     }
 
     async function openMapModal() {
@@ -309,32 +223,18 @@
         draftRadiusKm = appliedRadiusKm != null ? appliedRadiusKm : Number(mapRadiusSlider?.value || 5);
         if (mapRadiusSlider) mapRadiusSlider.value = String(draftRadiusKm);
         if (mapRadiusValue) mapRadiusValue.textContent = String(draftRadiusKm);
-
         mapModal.hidden = false;
         document.body.style.overflow = "hidden";
-        if (mapPlaceholder) {
-            mapPlaceholder.hidden = false;
-            mapPlaceholder.textContent = "Загрузка карты…";
-        }
-
+        if (mapPlaceholder) { mapPlaceholder.hidden = false; mapPlaceholder.textContent = "Загрузка карты…"; }
         const ok = await loadLeaflet();
         if (!ok) {
-            if (mapPlaceholder) {
-                mapPlaceholder.hidden = false;
-                mapPlaceholder.textContent = "Карта недоступна. Радиус всё равно можно выбрать ниже.";
-            }
+            if (mapPlaceholder) { mapPlaceholder.hidden = false; mapPlaceholder.textContent = "Карта недоступна. Радиус всё равно можно выбрать ниже."; }
             updateMapHint();
             return;
         }
-
         ensureMap();
         if (mapPlaceholder) mapPlaceholder.hidden = true;
-
-        requestAnimationFrame(() => {
-            mapInstance?.invalidateSize();
-            refreshMapMarkers();
-            fitMapToContent();
-        });
+        requestAnimationFrame(() => { mapInstance?.invalidateSize(); refreshMapMarkers(); fitMapToContent(); });
     }
 
     function closeMapModal() {
@@ -344,52 +244,33 @@
     }
 
     function locateUser() {
-        if (!navigator.geolocation) {
-            alert("Геолокация недоступна в этом браузере");
-            return;
-        }
-
-        if (mapLocateBtn) {
-            mapLocateBtn.disabled = true;
-            mapLocateBtn.textContent = "Определяем...";
-        }
-
+        if (!navigator.geolocation) { alert("Геолокация недоступна в этом браузере"); return; }
+        if (mapLocateBtn) { mapLocateBtn.disabled = true; mapLocateBtn.textContent = "Определяем..."; }
         navigator.geolocation.getCurrentPosition(
             pos => {
-                userLocation = {
-                    lat: pos.coords.latitude,
-                    lng: pos.coords.longitude
-                };
+                userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 recomputeDistances();
                 refreshMapMarkers();
                 mapInstance?.setView([userLocation.lat, userLocation.lng], 13);
                 applyFilters();
-                if (mapLocateBtn) {
-                    mapLocateBtn.disabled = false;
-                    mapLocateBtn.textContent = "Определить моё местоположение";
-                }
+                if (mapLocateBtn) { mapLocateBtn.disabled = false; mapLocateBtn.textContent = "Определить моё местоположение"; }
             },
             () => {
                 alert("Не удалось определить местоположение. Используем центр Ижевска.");
-                if (mapLocateBtn) {
-                    mapLocateBtn.disabled = false;
-                    mapLocateBtn.textContent = "Определить моё местоположение";
-                }
+                if (mapLocateBtn) { mapLocateBtn.disabled = false; mapLocateBtn.textContent = "Определить моё местоположение"; }
             },
             { enableHighAccuracy: true, timeout: 10000 }
         );
     }
 
     // ==========================================
-    // 3. ЗАГРУЗКА ДАННЫХ С БЭКЕНДА
+    // 3. ЗАГРУЗКА ДАННЫХ
     // ==========================================
     async function loadMasters() {
         try {
             if (mastersGrid) mastersGrid.innerHTML = '<div class="loading-state" style="padding:20px; text-align:center; color:#888;">Загрузка мастеров...</div>';
-
             const response = await fetch("/api/masters");
             if (!response.ok) throw new Error("Ошибка сервера: " + response.status);
-
             const raw = await response.json();
             const adminMetaMap = getAdminMetaMap();
             mastersData = (Array.isArray(raw) ? raw : []).map(item => enrichMaster(item, adminMetaMap));
@@ -403,6 +284,19 @@
     // ==========================================
     // 4. РЕНДЕРИНГ КАРТОЧЕК
     // ==========================================
+    function getMasterCategory(spec) {
+        const s = (spec || "").toLowerCase();
+        if (s.includes("маникюр") || s.includes("педикюр") || s.includes("ногт")) return "manicure";
+        if (s.includes("стриж") || s.includes("парикмахер") || s.includes("причёс")) return "hair";
+        if (s.includes("окраш") || s.includes("колорист") || s.includes("мелирован") || s.includes("тониров")) return "color";
+        if (s.includes("бров")) return "brows";
+        if (s.includes("ресниц") || s.includes("lash") || s.includes("наращиван")) return "lashes";
+        if (s.includes("косметолог") || s.includes("чистк") || s.includes("пилинг") || s.includes("уход")) return "cosmetology";
+        if (s.includes("визаж") || s.includes("макияж")) return "makeup";
+        if (s.includes("массаж")) return "massage";
+        return "";
+    }
+
     function renderMasters(data) {
         if (!mastersGrid) return;
         mastersGrid.innerHTML = "";
@@ -416,8 +310,7 @@
             const card = document.createElement("div");
             card.className = "master-card";
             card.dataset.masterId = master.id;
-            card.dataset.homeVisit = master.homeVisit ? "true" : "false";
-            card.dataset.openNow = master.openNow ? "true" : "false";
+            card.dataset.category = getMasterCategory(master.specialization);
 
             const name = master.name || "Без имени";
             const spec = master.specialization || "Бьюти-мастер";
@@ -452,14 +345,12 @@
     }
 
     // ==========================================
-    // 5. ИЗБРАННОЕ (сохраняем ТОЛЬКО ID)
+    // 5. ИЗБРАННОЕ
     // ==========================================
     const STORAGE_KEY = "clearBeautyFavorites";
     let favorites = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").filter(id => typeof id === "string" || typeof id === "number");
 
-    function saveFavorites() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
-    }
+    function saveFavorites() { localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites)); }
 
     function updateFavoriteButtons() {
         document.querySelectorAll(".master-card").forEach(card => {
@@ -478,15 +369,10 @@
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
-
         const card = button.closest(".master-card");
         const id = String(card.dataset.masterId);
-
-        if (favorites.includes(id)) {
-            favorites = favorites.filter(f => f !== id);
-        } else {
-            favorites.push(id);
-        }
+        if (favorites.includes(id)) { favorites = favorites.filter(f => f !== id); }
+        else { favorites.push(id); }
         saveFavorites();
         updateFavoriteButtons();
     });
@@ -498,9 +384,6 @@
     let selectedCategory = "";
     let selectedRating = 0;
     let maxPrice = priceSlider ? Number(priceSlider.value) || 10000 : 10000;
-    let onlineOnly = toggleCheckboxes[0] ? toggleCheckboxes[0].checked : false;
-    let homeVisitOnly = toggleCheckboxes[1] ? toggleCheckboxes[1].checked : false;
-    let openNowOnly = toggleCheckboxes[2] ? toggleCheckboxes[2].checked : false;
     let sortingType = sortingSelect ? sortingSelect.value : "По популярности";
 
     function applyFilters() {
@@ -510,14 +393,14 @@
             if (selectedCategory) {
                 const spec = (m.specialization || "").toLowerCase();
                 const categories = {
-                    "маникюр": ["маникюр", "педикюр"],
-                    "стрижки": ["стриж", "парикмахер"],
-                    "окрашивание": ["окраш", "колорист"],
-                    "брови": ["бров", "бровист"],
-                    "ресницы": ["ресниц", "lash"],
-                    "косметология": ["косметолог"],
-                    "макияж": ["визаж", "макияж"],
-                    "массаж": ["массаж"]
+                    "manicure": ["маникюр", "педикюр", "ногт"],
+                    "hair": ["стриж", "парикмахер", "причёс"],
+                    "color": ["окраш", "колорист", "мелирован", "тониров"],
+                    "brows": ["бров", "бровист"],
+                    "lashes": ["ресниц", "lash", "наращиван"],
+                    "cosmetology": ["косметолог", "чистк", "пилинг", "уход"],
+                    "makeup": ["визаж", "макияж"],
+                    "massage": ["массаж"]
                 };
                 const keywords = categories[selectedCategory] || [selectedCategory];
                 if (!keywords.some(k => spec.includes(k))) return false;
@@ -526,20 +409,13 @@
             if (selectedRating > 0 && m.rating < selectedRating) return false;
             if (distanceFilterEnabled && appliedRadiusKm != null && m.distance > appliedRadiusKm) return false;
             if (m.minPrice != null && m.minPrice > maxPrice) return false;
-            if (onlineOnly && !m.onlineBooking) return false;
-            if (homeVisitOnly && !m.homeVisit) return false;
-            if (openNowOnly && !m.openNow) return false;
 
             return true;
         });
 
-        if (sortingType.includes("рейтинг")) {
-            filtered.sort((a, b) => b.rating - a.rating);
-        } else if (sortingType.includes("расстояни")) {
-            filtered.sort((a, b) => a.distance - b.distance);
-        } else if (sortingType.includes("цене")) {
-            filtered.sort((a, b) => (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9));
-        }
+        if (sortingType.includes("рейтинг")) { filtered.sort((a, b) => b.rating - a.rating); }
+        else if (sortingType.includes("расстояни")) { filtered.sort((a, b) => a.distance - b.distance); }
+        else if (sortingType.includes("цене")) { filtered.sort((a, b) => (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9)); }
 
         renderMasters(filtered);
         updateCounter(filtered.length);
@@ -547,10 +423,7 @@
     }
 
     if (searchInput) {
-        searchInput.addEventListener("input", e => {
-            searchText = e.target.value.trim().toLowerCase();
-            applyFilters();
-        });
+        searchInput.addEventListener("input", e => { searchText = e.target.value.trim().toLowerCase(); applyFilters(); });
     }
 
     ratingButtons.forEach(b => b.addEventListener("click", function () {
@@ -562,72 +435,41 @@
     }));
 
     if (priceSlider) {
-        priceSlider.addEventListener("input", e => {
-            maxPrice = Number(e.target.value);
-            applyFilters();
-        });
-    }
-
-    if (toggleCheckboxes.length >= 3) {
-        toggleCheckboxes[0].addEventListener("change", e => { onlineOnly = e.target.checked; applyFilters(); });
-        toggleCheckboxes[1].addEventListener("change", e => { homeVisitOnly = e.target.checked; applyFilters(); });
-        toggleCheckboxes[2].addEventListener("change", e => { openNowOnly = e.target.checked; applyFilters(); });
+        priceSlider.addEventListener("input", e => { maxPrice = Number(e.target.value); applyFilters(); });
     }
 
     if (sortingSelect) {
-        sortingSelect.addEventListener("change", e => {
-            sortingType = e.target.value;
-            applyFilters();
-        });
+        sortingSelect.addEventListener("change", e => { sortingType = e.target.value; applyFilters(); });
     }
 
     if (resetButton) {
         resetButton.addEventListener("click", () => location.reload());
     }
 
-    // Карта: делегирование клика — работает даже если кнопку перерисуют
+    // Фильтр категорий — только сайдбар
+    document.addEventListener("click", function (event) {
+        const btn = event.target.closest(".category-filter-item");
+        if (!btn) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const category = btn.dataset.category || "";
+        document.querySelectorAll(".category-filter-item").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedCategory = category;
+        applyFilters();
+    });
+
+    // Карта
     document.addEventListener("click", function (event) {
         const openBtn = event.target.closest("#open-map-filter");
-        if (openBtn) {
-            event.preventDefault();
-            event.stopPropagation();
-            openMapModal().catch(err => console.error("Не удалось открыть карту", err));
-            return;
-        }
-
-        if (event.target.closest("[data-close-map]")) {
-            closeMapModal();
-            return;
-        }
-
-        if (event.target.closest("#map-filter-apply")) {
-            appliedRadiusKm = draftRadiusKm;
-            distanceFilterEnabled = true;
-            applyFilters();
-            closeMapModal();
-            return;
-        }
-
-        if (event.target.closest("#map-filter-clear")) {
-            appliedRadiusKm = null;
-            distanceFilterEnabled = false;
-            draftRadiusKm = 5;
-            if (mapRadiusSlider) mapRadiusSlider.value = "5";
-            if (mapRadiusValue) mapRadiusValue.textContent = "5";
-            refreshMapMarkers();
-            applyFilters();
-            closeMapModal();
-            return;
-        }
-
-        if (event.target.closest("#map-locate-btn")) {
-            locateUser();
-        }
+        if (openBtn) { event.preventDefault(); event.stopPropagation(); openMapModal().catch(err => console.error("Не удалось открыть карту", err)); return; }
+        if (event.target.closest("[data-close-map]")) { closeMapModal(); return; }
+        if (event.target.closest("#map-filter-apply")) { appliedRadiusKm = draftRadiusKm; distanceFilterEnabled = true; applyFilters(); closeMapModal(); return; }
+        if (event.target.closest("#map-filter-clear")) { appliedRadiusKm = null; distanceFilterEnabled = false; draftRadiusKm = 5; if (mapRadiusSlider) mapRadiusSlider.value = "5"; if (mapRadiusValue) mapRadiusValue.textContent = "5"; refreshMapMarkers(); applyFilters(); closeMapModal(); return; }
+        if (event.target.closest("#map-locate-btn")) { locateUser(); }
     });
 
-    document.addEventListener("keydown", e => {
-        if (e.key === "Escape" && mapModal && !mapModal.hidden) closeMapModal();
-    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && mapModal && !mapModal.hidden) closeMapModal(); });
 
     if (mapRadiusSlider) {
         mapRadiusSlider.addEventListener("input", e => {
@@ -639,36 +481,8 @@
         });
     }
 
-    const CATEGORY_WORDS = ["маникюр", "стрижки", "окрашивание", "брови", "ресницы", "косметология", "макияж", "массаж"];
-
-    function cleanCategoryText(el) {
-        return el.textContent.replace(/[^a-zA-Zа-яА-ЯёЁ\s]/g, "").trim().toLowerCase();
-    }
-
-    document.addEventListener("click", function (event) {
-        if (event.target.closest("#open-map-filter") || event.target.closest(".map-modal")) return;
-
-        const el = event.target.closest("button, a, [class*='category'], [class*='tile']");
-        if (!el) return;
-
-        const cat = cleanCategoryText(el);
-        if (!CATEGORY_WORDS.includes(cat)) return;
-
-        selectedCategory = (selectedCategory === cat) ? "" : cat;
-
-        document.querySelectorAll("button, a, [class*='category'], [class*='tile']").forEach(item => {
-            if (cleanCategoryText(item) === selectedCategory) {
-                item.classList.add("active");
-            } else if (CATEGORY_WORDS.includes(cleanCategoryText(item))) {
-                item.classList.remove("active");
-            }
-        });
-
-        applyFilters();
-    });
-
     // ==========================================
-    // 7. СЧЁТЧИК РЕЗУЛЬТАТОВ
+    // 7. СЧЁТЧИК
     // ==========================================
     function updateCounter(count) {
         if (!mastersHeading) return;
@@ -682,14 +496,13 @@
     }
 
     // ==========================================
-    // 8. ПЕРЕХОД НА ПРОФИЛЬ
+    // 8. ПЕРЕХОД НА ПРОФИЛЬ МАСТЕРА
     // ==========================================
     document.addEventListener("click", function (event) {
         if (event.target.closest(".favorite")) return;
         if (event.target.closest(".map-modal")) return;
         const card = event.target.closest(".master-card");
         if (!card) return;
-
         localStorage.setItem("selectedMasterId", card.dataset.masterId);
         window.location.href = "master_profile.html";
     });
