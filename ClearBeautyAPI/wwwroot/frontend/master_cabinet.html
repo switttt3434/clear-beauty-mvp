@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кабинет мастера — Clear Beauty</title>
+    <link rel="stylesheet" href="css/style_beauty.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="stylesheet" href="css/master_cabinet.css">
+</head>
+<body>
+<header class="header">
+    <a href="index.html" class="logo" aria-label="На главную">
+        <div class="logo-star">✦</div>
+        <div class="logo-text">
+            <h1>Clear Beauty</h1>
+            <p>Услуги · Мастера · Салоны · Косметика</p>
+        </div>
+    </a>
+    <div class="header-actions">
+        <a aria-label="Избранное" class="icon-button favorite-icon" href="favorites_beauty.html" title="Избранное">
+            <svg fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="23">
+                <path d="M20.8 4.6a5.2 5.2 0 0 0-7.4 0L12 6l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 20l8.2-8a5.2 5.2 0 0 0 .6-7.4z"></path>
+            </svg>
+        </a>
+        <a aria-label="Профиль" class="icon-button profile-icon" href="profile_beauty.html" title="Профиль">
+            <svg fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="23">
+                <circle cx="12" cy="8" r="3.5"></circle>
+                <path d="M5 20c0-3.5 3.1-5.7 7-5.7s7 2.2 7 5.7"></path>
+            </svg>
+        </a>
+    </div>
+</header>
+
+<main class="master-cabinet" id="master-cabinet">
+    <p class="cabinet-loading">Загрузка...</p>
+</main>
+
+<script src="js/auth.js"></script>
+<script src="js/master-data.js"></script>
+<script src="js/master_cabinet.js"></script>
+</body>
+</html>

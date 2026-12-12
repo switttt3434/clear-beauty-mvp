@@ -14,4 +14,16 @@ document.addEventListener("DOMContentLoaded", function () {
     authed.hidden = false;
 
     ClearBeautyAuth.syncProfile(user);
+
+    const masterLink = document.getElementById("profile-master-link");
+    if (masterLink && ClearBeautyAuth.isMaster(user)) {
+        masterLink.hidden = false;
+    }
+
+    const roleHint = document.querySelector(".profile-user-mini p");
+    if (roleHint) {
+        if (ClearBeautyAuth.isMaster(user)) roleHint.textContent = "Мастер Clear Beauty";
+        else if (ClearBeautyAuth.isAdmin(user)) roleHint.textContent = "Администратор";
+        else roleHint.textContent = "Пользователь Clear Beauty";
+    }
 });

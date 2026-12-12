@@ -44,8 +44,8 @@
         <p class="auth-error" id="auth-error" aria-live="polite"></p>
 
         <form class="auth-form active" id="login-form">
-            <label>Email
-                <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+            <label>Email или логин
+                <input type="text" name="email" required placeholder="you@example.com" autocomplete="username">
             </label>
             <label>Пароль
                 <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password">
@@ -71,6 +71,10 @@
             <label>Пароль
                 <input type="password" name="password" required placeholder="минимум 4 символа" autocomplete="new-password">
             </label>
+            <label class="auth-checkbox">
+                <input type="checkbox" name="asMaster" value="1">
+                <span>Я мастер — хочу вести свой профиль и услуги</span>
+            </label>
             <button type="submit" class="auth-submit">Зарегистрироваться</button>
         </form>
 
@@ -79,6 +83,7 @@
 </main>
 
 <script src="js/auth.js"></script>
+<script src="js/master-data.js"></script>
 <script src="js/auth-page.js"></script>
 </body>
 </html>

@@ -1,13 +1,26 @@
 document.addEventListener("DOMContentLoaded", function () {
     const params = new URLSearchParams(location.search);
-    const next = params.get("next") || "profile_beauty.html";
+    const requestedNext = params.get("next");
     const errorEl = document.getElementById("auth-error");
     const tabs = document.querySelectorAll(".auth-tab");
     const loginForm = document.getElementById("login-form");
     const registerForm = document.getElementById("register-form");
 
+    function defaultNext(user) {
+        if (user && ClearBeautyAuth.isMaster(user)) return "master_cabinet.html";
+        return "profile_beauty.html";
+    }
+
+    function goAfterAuth(user) {
+        if (requestedNext) {
+            location.href = requestedNext;
+            return;
+        }
+        location.href = defaultNext(user);
+    }
+
     if (ClearBeautyAuth.isLoggedIn()) {
-        location.replace(next);
+        location.replace(requestedNext || defaultNext(ClearBeautyAuth.getCurrentUser()));
         return;
     }
 
@@ -32,8 +45,8 @@ document.addEventListener("DOMContentLoaded", function () {
         e.preventDefault();
         const data = new FormData(loginForm);
         try {
-            ClearBeautyAuth.login(data.get("email"), data.get("password"));
-            location.href = next;
+            const user = ClearBeautyAuth.login(data.get("email"), data.get("password"));
+            goAfterAuth(user);
         } catch (err) {
             showError(err.message || "Не удалось войти");
         }
@@ -43,14 +56,15 @@ document.addEventListener("DOMContentLoaded", function () {
         e.preventDefault();
         const data = new FormData(registerForm);
         try {
-            ClearBeautyAuth.register({
+            const user = ClearBeautyAuth.register({
                 firstName: data.get("firstName"),
                 lastName: data.get("lastName"),
                 phone: data.get("phone"),
                 email: data.get("email"),
-                password: data.get("password")
+                password: data.get("password"),
+                asMaster: data.get("asMaster") === "1"
             });
-            location.href = next;
+            goAfterAuth(user);
         } catch (err) {
             showError(err.message || "Не удалось зарегистрироваться");
         }

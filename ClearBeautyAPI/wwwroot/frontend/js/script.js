@@ -114,10 +114,22 @@
         return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
     }
 
+    function idSeed(id) {
+        const n = Number(id);
+        if (Number.isFinite(n) && !String(id).startsWith("local-")) return Math.abs(n);
+        const s = String(id || "");
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+        return h || 1;
+    }
+
     function coordsForMaster(master) {
+        if (master.isLocalMaster && master.lat != null && master.lng != null) {
+            return { lat: Number(master.lat), lng: Number(master.lng) };
+        }
         const districtKey = String(master.district || "").toLowerCase().trim();
         const base = DISTRICT_COORDS[districtKey] || CITY_CENTER;
-        const id = Number(master.id) || 0;
+        const id = idSeed(master.id);
         const angle = ((id * 47) % 360) * (Math.PI / 180);
         const radius = 0.004 + ((id * 13) % 7) * 0.0012;
         return { lat: base.lat + Math.cos(angle) * radius, lng: base.lng + Math.sin(angle) * radius };
@@ -142,23 +154,30 @@
         const ratingFromMeta = meta.rating != null ? Number(meta.rating) : null;
         const ratingFromApi = raw.rating != null ? Number(raw.rating) : null;
 
+        const seed = idSeed(id);
+        const rawImage = raw.imageUrl || meta.imageUrl || "";
+        const resolvedImage = raw.isLocalMaster && rawImage
+            ? rawImage
+            : (window.ClearBeautyImages
+                ? ClearBeautyImages.resolveMasterPhoto({
+                    id,
+                    name: raw.name ?? raw.Name ?? meta.name,
+                    imageUrl: rawImage
+                })
+                : rawImage);
+
         return {
             ...raw, id,
+            isLocalMaster: !!raw.isLocalMaster,
             name: raw.name ?? raw.Name ?? meta.name,
             specialization: raw.specialization ?? raw.Specialization ?? meta.specialization ?? meta.category,
             district: raw.district ?? raw.District ?? meta.district ?? "",
             address: raw.address ?? raw.Address ?? meta.address ?? "",
             lat: coords.lat, lng: coords.lng, distance,
-            rating: ratingFromApi ?? ratingFromMeta ?? (4.5 + ((Number(id) || 0) % 6) * 0.1),
-            reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : 8 + ((Number(id) || 0) % 40),
+            rating: ratingFromApi ?? ratingFromMeta ?? (4.5 + (seed % 6) * 0.1),
+            reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : (raw.isLocalMaster ? (raw.reviews || []).length : 8 + (seed % 40)),
             salon: raw.salon || raw.address || raw.Address || meta.address || raw.district || raw.District || meta.district || "",
-            imageUrl: (window.ClearBeautyImages
-                ? ClearBeautyImages.resolveMasterPhoto({
-                    id,
-                    name: raw.name ?? raw.Name ?? meta.name,
-                    imageUrl: raw.imageUrl || meta.imageUrl || ""
-                })
-                : (raw.imageUrl || "")),
+            imageUrl: resolvedImage || (window.ClearBeautyImages ? ClearBeautyImages.masterPhoto(seed, raw.name) : "images/masters/master-01.jpg"),
             onlineBooking: meta.online != null ? Boolean(meta.online) : (raw.onlineBooking !== false),
             homeVisit: meta.home != null ? Boolean(meta.home) : Boolean(raw.homeVisit),
             openNow: meta.workingNow != null ? Boolean(meta.workingNow) : (raw.openNow !== false),
@@ -280,11 +299,30 @@
             const raw = await response.json();
             const adminMetaMap = getAdminMetaMap();
             mastersData = (Array.isArray(raw) ? raw : []).map(item => enrichMaster(item, adminMetaMap));
+            mastersData = mergeLocalMasters(mastersData, adminMetaMap);
             applyFilters();
         } catch (error) {
             console.error("Ошибка загрузки мастеров:", error);
+            const adminMetaMap = getAdminMetaMap();
+            mastersData = mergeLocalMasters([], adminMetaMap);
+            if (mastersData.length) {
+                applyFilters();
+                return;
+            }
             if (mastersGrid) mastersGrid.innerHTML = '<p style="padding:20px; color:red;">Не удалось загрузить мастеров. Проверьте подключение к API.</p>';
         }
+    }
+
+    function mergeLocalMasters(apiMasters, adminMetaMap = getAdminMetaMap()) {
+        const list = Array.isArray(apiMasters) ? apiMasters.slice() : [];
+        if (!window.ClearBeautyMasterData) return list;
+        const localMasters = ClearBeautyMasterData.listLocalMasters()
+            .map(p => enrichMaster(ClearBeautyMasterData.toCatalogItem(p), adminMetaMap));
+        const existing = new Set(list.map(m => String(m.id)));
+        localMasters.forEach(m => {
+            if (!existing.has(String(m.id))) list.unshift(m);
+        });
+        return list;
     }
 
     // ==========================================
