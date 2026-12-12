@@ -43,6 +43,14 @@
     margin-bottom: 40px;
 }
 
+.offers-intro-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 4px;
+}
+
 .offers-label {
     color: #a184c1;
     font-size: 12px;
@@ -226,6 +234,11 @@
 
     .offers-intro {
         padding: 28px 22px;
+    }
+
+    .offers-intro-top {
+        flex-direction: column;
+        align-items: flex-start;
     }
 
     .offers-intro h1 {

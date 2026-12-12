@@ -2,8 +2,8 @@
 window.ClearBeautyImages = {
     // Индивидуальные фото по id / имени
     overrides: {
-        25: "images/masters/aigul-slovo.png",
-        "айгуль": "images/masters/aigul-slovo.png"
+        25: "images/masters/aigul-slovo.png?v=4",
+        "айгуль": "images/masters/aigul-slovo.png?v=4"
     },
 
     masterPhoto: function (id, name) {
