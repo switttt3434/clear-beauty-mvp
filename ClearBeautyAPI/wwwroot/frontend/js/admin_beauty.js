@@ -43,11 +43,7 @@
             description: raw.description ?? raw.Description ?? '',
             price: Number(extraMeta.price ?? minServicePrice ?? 0),
             category: extraMeta.category ?? (raw.specialization ?? raw.Specialization ?? 'Услуги'),
-            distance: extraMeta.distance ?? 2.5,
-            rating: extraMeta.rating ?? '5.0',
-            online: extraMeta.online ?? true,
-            home: extraMeta.home ?? false,
-            workingNow: extraMeta.workingNow ?? true
+            rating: extraMeta.rating ?? '5.0'
         };
     }
 
@@ -107,9 +103,6 @@
                         <div class="admin-tags-row">
                             <span class="admin-tag">${master.category}</span>
                             ${master.phone ? `<span class="admin-tag">${master.phone}</span>` : ''}
-                            ${master.online ? '<span class="admin-tag">Онлайн-запись</span>' : ''}
-                            ${master.home ? '<span class="admin-tag">Мастер на дом</span>' : ''}
-                            ${master.workingNow ? '<span class="admin-tag status-active">Работает сейчас</span>' : ''}
                         </div>
                     </div>
                 </div>
@@ -125,7 +118,7 @@
                 try {
                     await fetch(`${API_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
                 } catch {
-                    // Игнорируем ошибку, если DELETE ещё не реализован в контроллере
+                    // Игнорируем ошибку, если DELETE ещё не реализован
                 }
 
                 masters = masters.filter(m => String(m.id) !== String(id));
@@ -145,7 +138,6 @@
         const category = document.getElementById('masterCategory').value;
         const specialization = document.getElementById('masterRole').value.trim() || category;
         const price = Number(document.getElementById('masterPrice').value) || 0;
-        const distance = Number(document.getElementById('masterDistance').value) || 2.5;
         const rating = document.getElementById('masterRating').value;
         const phone = document.getElementById('masterPhone')?.value.trim() || '';
         const district = document.getElementById('masterDistrict')?.value.trim() || '';
@@ -156,15 +148,11 @@
             category,
             specialization,
             price,
-            distance,
             rating,
             phone,
             district,
             address,
-            description,
-            online: document.getElementById('filterOnline').checked,
-            home: document.getElementById('filterHome').checked,
-            workingNow: document.getElementById('filterNow').checked
+            description
         };
 
         const apiPayload = {
