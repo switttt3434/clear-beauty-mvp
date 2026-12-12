@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json.Serialization; // ← ДОБАВЬ ЭТУ СТРОКУ
+using System.Text.Json.Serialization;
 
 namespace ClearBeautyAPI.Models
 {
@@ -14,10 +14,10 @@ namespace ClearBeautyAPI.Models
         public int MasterId { get; set; }
 
         [Column("name")]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         [Column("description")]
-        public string Description { get; set; }
+        public string? Description { get; set; } = string.Empty;
 
         [Column("price")]
         public int Price { get; set; }
@@ -25,10 +25,10 @@ namespace ClearBeautyAPI.Models
         [Column("duration_minutes")]
         public int DurationMinutes { get; set; }
 
-        // ← ДОБАВЬ ЭТОТ АТРИБУТ, ЧТОБЫ РАЗОРВАТЬ ЦИКЛ
         [JsonIgnore]
-        public Master Master { get; set; }
+        public Master? Master { get; set; }
 
+        [JsonIgnore]
         public List<Booking> Bookings { get; set; } = new List<Booking>();
     }
 }

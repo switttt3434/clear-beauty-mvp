@@ -1,10 +1,10 @@
-﻿using ClearBeautyAPI.Data;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using ClearBeautyAPI.Data;
 using ClearBeautyAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace ClearBeautyAPI.Controllers
 {
