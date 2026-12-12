@@ -1842,11 +1842,34 @@ input[type="range"] {
 }
 
 .distance-map {
+    position: relative;
     height: min(52vh, 420px);
     width: 100%;
     background: #ece7f3;
     border-top: 1px solid #eeeaf3;
     border-bottom: 1px solid #eeeaf3;
+}
+
+.distance-map-placeholder {
+    position: absolute;
+    inset: 0;
+    z-index: 500;
+    display: grid;
+    place-items: center;
+    background: #f4f0f8;
+    color: #6b5b85;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.distance-map-placeholder[hidden] {
+    display: none !important;
+}
+
+.map-filter-btn,
+.map-filter-btn * {
+    pointer-events: auto;
+    cursor: pointer;
 }
 
 .map-modal-footer {

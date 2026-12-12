@@ -45,6 +45,83 @@
     let userMarker = null;
     let radiusCircle = null;
     let mastersLayer = null;
+    let leafletLoading = null;
+    const mapPlaceholder = document.getElementById("distance-map-placeholder");
+
+    const LEAFLET_SOURCES = [
+        {
+            css: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
+            js: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        },
+        {
+            css: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css",
+            js: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+        },
+        {
+            css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+            js: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        }
+    ];
+
+    function loadStylesheet(href) {
+        return new Promise((resolve, reject) => {
+            if (document.querySelector(`link[data-leaflet-css="${href}"]`)) {
+                resolve();
+                return;
+            }
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.dataset.leafletCss = href;
+            link.onload = () => resolve();
+            link.onerror = () => reject(new Error("CSS " + href));
+            document.head.appendChild(link);
+        });
+    }
+
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            if (typeof L !== "undefined") {
+                resolve();
+                return;
+            }
+            const existing = document.querySelector(`script[data-leaflet-js="${src}"]`);
+            if (existing) {
+                existing.addEventListener("load", () => resolve());
+                existing.addEventListener("error", () => reject(new Error("JS " + src)));
+                return;
+            }
+            const script = document.createElement("script");
+            script.src = src;
+            script.async = true;
+            script.dataset.leafletJs = src;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("JS " + src));
+            document.head.appendChild(script);
+        });
+    }
+
+    async function loadLeaflet() {
+        if (typeof L !== "undefined") return true;
+        if (leafletLoading) return leafletLoading;
+
+        leafletLoading = (async () => {
+            let lastError = null;
+            for (const source of LEAFLET_SOURCES) {
+                try {
+                    await loadStylesheet(source.css);
+                    await loadScript(source.js);
+                    if (typeof L !== "undefined") return true;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+            console.error("Не удалось загрузить Leaflet", lastError);
+            return false;
+        })();
+
+        return leafletLoading;
+    }
 
     function haversineKm(a, b) {
         const toRad = deg => (deg * Math.PI) / 180;
@@ -148,7 +225,7 @@
     }
 
     function ensureMap() {
-        if (mapInstance || typeof L === "undefined") return;
+        if (mapInstance || typeof L === "undefined") return false;
 
         mapInstance = L.map("distance-map", {
             zoomControl: true,
@@ -177,10 +254,12 @@
             fillColor: "#cbb9e6",
             fillOpacity: 0.18
         }).addTo(mapInstance);
+
+        return true;
     }
 
     function refreshMapMarkers() {
-        if (!mapInstance || !mastersLayer) return;
+        if (!mapInstance || !mastersLayer || typeof L === "undefined") return;
 
         mastersLayer.clearLayers();
         mastersData.forEach(master => {
@@ -210,7 +289,22 @@
         updateMapHint();
     }
 
-    function openMapModal() {
+    function fitMapToContent() {
+        if (!mapInstance || typeof L === "undefined") return;
+        try {
+            if (radiusCircle) {
+                mapInstance.fitBounds(radiusCircle.getBounds().pad(0.15));
+                return;
+            }
+            const bounds = L.latLngBounds([[userLocation.lat, userLocation.lng]]);
+            mastersData.forEach(m => bounds.extend([m.lat, m.lng]));
+            if (bounds.isValid()) mapInstance.fitBounds(bounds.pad(0.2));
+        } catch (err) {
+            console.warn("Не удалось подогнать карту", err);
+        }
+    }
+
+    async function openMapModal() {
         if (!mapModal) return;
         draftRadiusKm = appliedRadiusKm != null ? appliedRadiusKm : Number(mapRadiusSlider?.value || 5);
         if (mapRadiusSlider) mapRadiusSlider.value = String(draftRadiusKm);
@@ -218,15 +312,28 @@
 
         mapModal.hidden = false;
         document.body.style.overflow = "hidden";
+        if (mapPlaceholder) {
+            mapPlaceholder.hidden = false;
+            mapPlaceholder.textContent = "Загрузка карты…";
+        }
+
+        const ok = await loadLeaflet();
+        if (!ok) {
+            if (mapPlaceholder) {
+                mapPlaceholder.hidden = false;
+                mapPlaceholder.textContent = "Карта недоступна. Радиус всё равно можно выбрать ниже.";
+            }
+            updateMapHint();
+            return;
+        }
 
         ensureMap();
+        if (mapPlaceholder) mapPlaceholder.hidden = true;
+
         requestAnimationFrame(() => {
             mapInstance?.invalidateSize();
             refreshMapMarkers();
-            const bounds = L.latLngBounds([[userLocation.lat, userLocation.lng]]);
-            mastersData.forEach(m => bounds.extend([m.lat, m.lng]));
-            if (bounds.isValid()) mapInstance.fitBounds(bounds.pad(0.2));
-            radiusCircle && mapInstance.fitBounds(radiusCircle.getBounds().pad(0.15));
+            fitMapToContent();
         });
     }
 
@@ -478,11 +585,46 @@
         resetButton.addEventListener("click", () => location.reload());
     }
 
-    // Карта: открытие / закрытие / радиус
-    if (openMapBtn) openMapBtn.addEventListener("click", openMapModal);
-    mapModal?.querySelectorAll("[data-close-map]").forEach(el => {
-        el.addEventListener("click", closeMapModal);
+    // Карта: делегирование клика — работает даже если кнопку перерисуют
+    document.addEventListener("click", function (event) {
+        const openBtn = event.target.closest("#open-map-filter");
+        if (openBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            openMapModal().catch(err => console.error("Не удалось открыть карту", err));
+            return;
+        }
+
+        if (event.target.closest("[data-close-map]")) {
+            closeMapModal();
+            return;
+        }
+
+        if (event.target.closest("#map-filter-apply")) {
+            appliedRadiusKm = draftRadiusKm;
+            distanceFilterEnabled = true;
+            applyFilters();
+            closeMapModal();
+            return;
+        }
+
+        if (event.target.closest("#map-filter-clear")) {
+            appliedRadiusKm = null;
+            distanceFilterEnabled = false;
+            draftRadiusKm = 5;
+            if (mapRadiusSlider) mapRadiusSlider.value = "5";
+            if (mapRadiusValue) mapRadiusValue.textContent = "5";
+            refreshMapMarkers();
+            applyFilters();
+            closeMapModal();
+            return;
+        }
+
+        if (event.target.closest("#map-locate-btn")) {
+            locateUser();
+        }
     });
+
     document.addEventListener("keydown", e => {
         if (e.key === "Escape" && mapModal && !mapModal.hidden) closeMapModal();
     });
@@ -493,42 +635,21 @@
             if (mapRadiusValue) mapRadiusValue.textContent = String(draftRadiusKm);
             if (radiusCircle) radiusCircle.setRadius(draftRadiusKm * 1000);
             refreshMapMarkers();
-        });
-    }
-
-    if (mapLocateBtn) mapLocateBtn.addEventListener("click", locateUser);
-
-    if (mapFilterApply) {
-        mapFilterApply.addEventListener("click", () => {
-            appliedRadiusKm = draftRadiusKm;
-            distanceFilterEnabled = true;
-            applyFilters();
-            closeMapModal();
-        });
-    }
-
-    if (mapFilterClear) {
-        mapFilterClear.addEventListener("click", () => {
-            appliedRadiusKm = null;
-            distanceFilterEnabled = false;
-            draftRadiusKm = 5;
-            if (mapRadiusSlider) mapRadiusSlider.value = "5";
-            if (mapRadiusValue) mapRadiusValue.textContent = "5";
-            refreshMapMarkers();
-            applyFilters();
-            closeMapModal();
+            updateMapHint();
         });
     }
 
     const CATEGORY_WORDS = ["маникюр", "стрижки", "окрашивание", "брови", "ресницы", "косметология", "макияж", "массаж"];
 
     function cleanCategoryText(el) {
-        return el.textContent.replace(/[^\p{L}\s]/gu, "").trim().toLowerCase();
+        return el.textContent.replace(/[^a-zA-Zа-яА-ЯёЁ\s]/g, "").trim().toLowerCase();
     }
 
     document.addEventListener("click", function (event) {
+        if (event.target.closest("#open-map-filter") || event.target.closest(".map-modal")) return;
+
         const el = event.target.closest("button, a, [class*='category'], [class*='tile']");
-        if (!el || el.closest(".map-modal") || el.id === "open-map-filter") return;
+        if (!el) return;
 
         const cat = cleanCategoryText(el);
         if (!CATEGORY_WORDS.includes(cat)) return;

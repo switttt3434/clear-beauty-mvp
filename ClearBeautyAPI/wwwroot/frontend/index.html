@@ -6,8 +6,6 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Clear Beauty — поиск мастеров</title>
-<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <link href="css/style_beauty.css" rel="stylesheet"/>
 </head>
 <body>
@@ -218,7 +216,9 @@
                 <input type="range" id="map-radius-slider" min="1" max="25" value="5" step="1"/>
             </label>
         </div>
-        <div id="distance-map" class="distance-map" aria-label="Карта"></div>
+        <div id="distance-map" class="distance-map" aria-label="Карта">
+            <div class="distance-map-placeholder" id="distance-map-placeholder">Загрузка карты…</div>
+        </div>
         <footer class="map-modal-footer">
             <p class="map-modal-hint" id="map-modal-hint">В радиусе: —</p>
             <div class="map-modal-actions">
@@ -229,8 +229,6 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="js/script.js"></script>
 </body>
 </html>
