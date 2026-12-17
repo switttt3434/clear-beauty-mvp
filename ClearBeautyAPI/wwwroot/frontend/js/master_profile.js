@@ -175,32 +175,33 @@ function bindBookingForm(master) {
 
     form.addEventListener("submit", async function (e) {
         e.preventDefault();
-        if (!window.ClearBeautyAuth || !ClearBeautyAuth.isLoggedIn()) {
-            ClearBeautyAuth.requireAuth("master_profile.html");
+
+        const serviceId = parseInt(document.getElementById("booking-service").value);
+        const bookingDate = document.getElementById("booking-date").value;
+        const bookingTime = document.getElementById("booking-time").value;
+        const clientName = document.getElementById("booking-name").value;
+        const clientPhone = document.getElementById("booking-phone").value;
+
+        if (!serviceId || !bookingDate || !bookingTime) {
+            alert("Заполните все поля.");
+            return;
+        }
+
+        // Берём ID из авторизации
+        const user = window.ClearBeautyAuth ? ClearBeautyAuth.getCurrentUser() : null;
+        if (!user) {
+            alert("Сначала войдите в аккаунт.");
+            window.location.href = "auth.html?next=" + encodeURIComponent("master_profile.html");
             return;
         }
 
         const booking = {
-            serviceId: parseInt(document.getElementById("booking-service").value),
-            clientName: document.getElementById("booking-name").value,
-            clientPhone: document.getElementById("booking-phone").value,
-            bookingDate: document.getElementById("booking-date").value + "T" + document.getElementById("booking-time").value + ":00"
+            serviceId: serviceId,
+            userId: user.id,                       // ← реальный ID пользователя
+            clientName: clientName,
+            clientPhone: clientPhone,
+            bookingDate: bookingDate + "T" + bookingTime + ":00Z"
         };
-
-        if (master.isLocalMaster || String(master.id).startsWith("local-")) {
-            try {
-                if (!window.ClearBeautyMasterData) throw new Error("Нет модуля записей");
-                const saved = ClearBeautyMasterData.addBooking(master.id, {
-                    ...booking,
-                    serviceName: (master.services || []).find(s => String(s.id) === String(booking.serviceId))?.name
-                });
-                alert(`Заявка отправлена мастеру!\nНомер: ${saved.id}`);
-                this.reset();
-            } catch (err) {
-                alert("Ошибка: " + (err.message || "не удалось отправить заявку"));
-            }
-            return;
-        }
 
         try {
             const res = await fetch("/api/bookings", {
@@ -208,12 +209,62 @@ function bindBookingForm(master) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(booking)
             });
-            if (!res.ok) throw new Error("Ошибка");
+
+            if (!res.ok) {
+                const errText = await res.text();
+                throw new Error(errText || ("Ошибка сервера: " + res.status));
+            }
+
             const saved = await res.json();
-            alert(`Запись №${saved.id} создана!`);
+
+            // Показываем плашку-подтверждение
+            showBookingSuccess(saved, master, bookingDate, bookingTime);
+
             this.reset();
         } catch (err) {
             alert("Ошибка: " + err.message);
+            console.error(err);
         }
     });
+}
+
+// Плашка-подтверждение записи
+function showBookingSuccess(saved, master, date, time) {
+    const existing = document.querySelector(".booking-success-banner");
+    if (existing) existing.remove();
+
+    const banner = document.createElement("div");
+    banner.className = "booking-success-banner";
+    banner.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        background: #ffffff;
+        border: 1px solid #d6c6eb;
+        border-left: 5px solid #71569f;
+        border-radius: 12px;
+        padding: 18px 22px;
+        box-shadow: 0 10px 30px rgba(113, 86, 159, 0.18);
+        max-width: 340px;
+        font-family: Arial, sans-serif;
+    `;
+    banner.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:#e9f4ea;color:#6c9a74;display:flex;align-items:center;justify-content:center;font-size:18px;">✓</div>
+            <strong style="font-size:14px;color:#302b48;">Вы записаны!</strong>
+        </div>
+        <div style="font-size:12px;color:#625d76;line-height:1.6;">
+            <div><b>Запись №${saved.id}</b></div>
+            <div>Мастер: ${master.name}</div>
+            <div>Дата: ${date} в ${time}</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+            <a href="profile_beauty.html" style="flex:1;text-align:center;background:#71569f;color:#fff;padding:8px;border-radius:8px;text-decoration:none;font-size:12px;">В мой профиль</a>
+            <button onclick="this.closest('.booking-success-banner').remove()" style="flex:1;background:#f0eafb;color:#71569f;border:none;padding:8px;border-radius:8px;font-size:12px;cursor:pointer;">Закрыть</button>
+        </div>
+    `;
+    document.body.appendChild(banner);
+
+    setTimeout(() => banner.remove(), 15000);
 }

@@ -3,6 +3,8 @@ using ClearBeautyAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace ClearBeautyAPI.Controllers
@@ -22,13 +24,27 @@ namespace ClearBeautyAPI.Controllers
         [HttpPost]
         public async Task<ActionResult<Booking>> CreateBooking(Booking booking)
         {
-            booking.Status = "pending";
-            booking.BookingDate = DateTime.Now;
+            if (booking == null)
+                return BadRequest("Данные не получены");
 
+            booking.Status = "pending";
+            // НЕ перезаписываем BookingDate — берём ту, что прислал клиент
+
+if (booking.BookingDate.Kind == DateTimeKind.Unspecified)
+    {
+        booking.BookingDate = DateTime.SpecifyKind(booking.BookingDate, DateTimeKind.Utc);
+    }
+    
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetBooking), new { id = booking.Id }, booking);
+            // Возвращаем запись вместе с услугой и мастером
+            var result = await _context.Bookings
+                .Include(b => b.Service)
+                    .ThenInclude(s => s.Master)
+                .FirstAsync(b => b.Id == booking.Id);
+
+            return CreatedAtAction(nameof(GetBooking), new { id = result.Id }, result);
         }
 
         // GET: api/Bookings/5
@@ -44,6 +60,20 @@ namespace ClearBeautyAPI.Controllers
                 return NotFound();
 
             return booking;
+        }
+
+        // GET: api/Bookings/user/1234567890
+        [HttpGet("user/{userId}")]
+        public async Task<ActionResult<IEnumerable<Booking>>> GetUserBookings(long userId)
+        {
+            var bookings = await _context.Bookings
+                .Include(b => b.Service)
+                    .ThenInclude(s => s.Master)
+                .Where(b => b.UserId == userId && b.Status != "cancelled")
+                .OrderBy(b => b.BookingDate)
+                .ToListAsync();
+
+            return bookings;
         }
     }
 }

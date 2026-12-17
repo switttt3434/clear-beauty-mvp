@@ -13,6 +13,9 @@ namespace ClearBeautyAPI.Models
         [Column("service_id")]
         public int ServiceId { get; set; }
 
+        [Column("user_id")]
+        public long UserId { get; set; }  
+
         [Column("client_name")]
         public string ClientName { get; set; }
 
@@ -27,6 +30,6 @@ namespace ClearBeautyAPI.Models
 
         // ← ДОБАВЬ ЭТОТ АТРИБУТ
         [JsonIgnore]
-        public Service Service { get; set; }
+        public Service? Service { get; set; }
     }
 }
