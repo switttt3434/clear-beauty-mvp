@@ -13,12 +13,10 @@ namespace ClearBeautyAPI.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Явно указываем имена таблиц (в нижнем регистре, как в PostgreSQL)
             modelBuilder.Entity<Master>().ToTable("masters");
             modelBuilder.Entity<Service>().ToTable("services");
             modelBuilder.Entity<Booking>().ToTable("bookings");
 
-            // Явно указываем имена колонок
             modelBuilder.Entity<Master>().Property(m => m.Id).HasColumnName("id");
             modelBuilder.Entity<Master>().Property(m => m.Name).HasColumnName("name");
             modelBuilder.Entity<Master>().Property(m => m.Specialization).HasColumnName("specialization");
@@ -26,6 +24,7 @@ namespace ClearBeautyAPI.Data
             modelBuilder.Entity<Master>().Property(m => m.District).HasColumnName("district");
             modelBuilder.Entity<Master>().Property(m => m.Address).HasColumnName("address");
             modelBuilder.Entity<Master>().Property(m => m.Description).HasColumnName("description");
+            modelBuilder.Entity<Master>().Property(m => m.PhotoUrl).HasColumnName("photo_url");
 
             modelBuilder.Entity<Service>().Property(s => s.Id).HasColumnName("id");
             modelBuilder.Entity<Service>().Property(s => s.MasterId).HasColumnName("master_id");
@@ -41,7 +40,6 @@ namespace ClearBeautyAPI.Data
             modelBuilder.Entity<Booking>().Property(b => b.BookingDate).HasColumnName("booking_date");
             modelBuilder.Entity<Booking>().Property(b => b.Status).HasColumnName("status");
 
-            // Связи
             modelBuilder.Entity<Service>()
                 .HasOne(s => s.Master)
                 .WithMany(m => m.Services)

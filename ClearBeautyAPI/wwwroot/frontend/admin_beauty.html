@@ -9,7 +9,6 @@
 </head>
 <body class="admin-body">
     <header class="header">
-
         <a href="index.html" class="logo" aria-label="На главную">
             <div class="logo-star">✦</div>
             <div class="logo-text">
@@ -17,7 +16,6 @@
                 <p>Услуги · Мастера · Салоны · Косметика</p>
             </div>
         </a>
-
     </header>
 
     <div class="admin-container">
@@ -49,13 +47,18 @@
 
             <!-- Основная рабочая область -->
             <main class="admin-main-content">
-                <!-- Карточка добавления мастера -->
+                <!-- Карточка добавления / редактирования мастера -->
                 <section class="admin-card" id="add-section">
                     <div class="admin-card-header">
-                        <h2>Новый мастер или салон</h2>
+                        <h2 id="masterFormTitle">Новый мастер или салон</h2>
                     </div>
 
                     <form id="masterForm">
+                        <!-- Хранит ID при редактировании; при создании пустой -->
+                        <input type="hidden" id="masterId" />
+                        <!-- Хранит текущий или загруженный URL фото -->
+                        <input type="hidden" id="masterPhotoUrl" />
+
                         <div class="admin-form-grid">
                             <div class="admin-form-group">
                                 <label for="masterName">Имя и фамилия мастера / Название салона *</label>
@@ -107,20 +110,51 @@
                                 <input type="text" id="masterDistrict" class="admin-form-control" placeholder="Например: Центральный">
                             </div>
 
+                            <!-- Единый формат адреса: Ул. <Улица>, д. <Дом> -->
                             <div class="admin-form-group">
-                                <label for="masterAddress">Адрес салона или кабинета</label>
-                                <input type="text" id="masterAddress" class="admin-form-control" placeholder="Улица, дом">
+                                <label for="masterStreet">Адрес салона или кабинета</label>
+                                <div class="address-group">
+                                    <span class="street-prefix">Ул.</span>
+                                    <input type="text" id="masterStreet" class="admin-form-control" placeholder="Улица (например, Ленина)">
+                                    <input type="text" id="masterHouse" class="admin-form-control" placeholder="Дом (например, 10)">
+                                </div>
+                            </div>
+
+                            <!-- Фото мастера -->
+                            <div class="admin-form-group full-width">
+                                <label for="masterPhotoFile">Фото мастера (JPG, PNG, WEBP)</label>
+                                <input type="file" id="masterPhotoFile" class="admin-form-control" accept="image/jpeg,image/png,image/webp">
+                                <img id="masterPhotoPreview" src="" alt="Превью фото мастера" class="master-photo-preview" hidden>
                             </div>
 
                             <div class="admin-form-group full-width">
                                 <label for="masterDescription">Описание / услуги мастера</label>
-                                <input type="text" id="masterDescription" class="admin-form-control" placeholder="Краткое описание специализации и услуг">
+                                <textarea id="masterDescription" class="admin-form-control" placeholder="Краткое описание специализации и услуг"></textarea>
+                            </div>
+
+                            <!-- Блок первой услуги (при редактировании скрывается в JS) -->
+                            <div class="admin-form-group full-width" id="initialServiceFields">
+                                <div class="admin-form-grid">
+                                    <div class="admin-form-group">
+                                        <label for="initialServiceName">Первая услуга (название)</label>
+                                        <input type="text" id="initialServiceName" class="admin-form-control" placeholder="Если пусто — возьмётся специализация">
+                                    </div>
+                                    <div class="admin-form-group">
+                                        <label for="initialServicePrice">Цена услуги (₽)</label>
+                                        <input type="number" id="initialServicePrice" class="admin-form-control" min="0" placeholder="1500">
+                                    </div>
+                                    <div class="admin-form-group">
+                                        <label for="initialServiceDuration">Длительность (мин)</label>
+                                        <input type="number" id="initialServiceDuration" class="admin-form-control" min="5" value="60">
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="admin-form-actions">
                             <button type="reset" class="admin-btn admin-btn-secondary">Очистить</button>
-                            <button type="submit" class="admin-btn admin-btn-primary">Добавить мастера</button>
+                            <button type="button" id="cancelEditMasterBtn" class="admin-btn admin-btn-secondary" hidden>Отменить редактирование</button>
+                            <button type="submit" id="saveMasterBtn" class="admin-btn admin-btn-primary">Добавить мастера</button>
                         </div>
                     </form>
                 </section>
