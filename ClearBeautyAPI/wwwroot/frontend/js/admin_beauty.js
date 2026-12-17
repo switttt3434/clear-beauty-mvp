@@ -10,6 +10,7 @@
     const masterIdInput = document.getElementById('masterId');
     const masterPhotoUrlInput = document.getElementById('masterPhotoUrl');
     const masterNameInput = document.getElementById('masterName');
+    const masterSalonNameInput = document.getElementById('masterSalonName');
     const masterCategorySelect = document.getElementById('masterCategory');
     const masterSpecInput = document.getElementById('masterRole') || document.getElementById('masterSpecialization');
     const masterPriceInput = document.getElementById('masterPrice');
@@ -24,10 +25,6 @@
     const masterPhotoPreviewEl = document.getElementById('masterPhotoPreview');
     const photoStatusEl = document.getElementById('photoStatus');
     const masterDescriptionInput = document.getElementById('masterDescription');
-    const initialServiceFields = document.getElementById('initialServiceFields');
-    const initialServiceNameInput = document.getElementById('initialServiceName');
-    const initialServicePriceInput = document.getElementById('initialServicePrice');
-    const initialServiceDurationInput = document.getElementById('initialServiceDuration');
     const formTitleEl = document.getElementById('masterFormTitle');
     const submitBtn = document.getElementById('saveMasterBtn') || form?.querySelector('button[type="submit"]');
     const cancelEditBtn = document.getElementById('cancelEditMasterBtn');
@@ -55,7 +52,7 @@
         return String(value ?? '')
             .replaceAll('&', '&amp;')
             .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
+            .replaceAll(">", '&gt;')
             .replaceAll('"', '&quot;')
             .replaceAll("'", '&#39;');
     }
@@ -148,6 +145,11 @@
         return prices.length ? Math.min(...prices) : 0;
     }
 
+    function resolveSalonName(raw, extraMeta = {}) {
+        const direct = raw.salonName ?? raw.SalonName ?? raw.salon ?? raw.Salon ?? extraMeta.salonName ?? '';
+        return String(direct).trim();
+    }
+
     function normalizeMaster(raw, extraMeta = {}) {
         const services = raw.services ?? raw.Services ?? [];
         const minServicePrice = getMinPriceFromServices(services);
@@ -158,9 +160,13 @@
             rawAddress
         ) || rawAddress;
 
+        const salonName = resolveSalonName(raw, extraMeta);
+
         return {
             id: raw.id ?? raw.Id ?? Date.now() + Math.random(),
-            name: raw.name ?? raw.Name ?? 'Без имени',
+            name: raw.name ?? raw.Name ?? extraMeta.name ?? 'Без имени',
+            salonName,
+            isSalon: Boolean(salonName),
             specialization: raw.specialization ?? raw.Specialization ?? extraMeta.specialization ?? 'Специалист',
             phone: raw.phone ?? raw.Phone ?? extraMeta.phone ?? '',
             district: raw.district ?? raw.District ?? extraMeta.district ?? '',
@@ -213,17 +219,13 @@
         if (masterPhotoUrlInput) masterPhotoUrlInput.value = '';
         if (masterPhotoFileInput) masterPhotoFileInput.value = '';
         if (masterAddressInput) masterAddressInput.value = '';
-        if (initialServiceDurationInput) initialServiceDurationInput.value = '60';
+        if (masterSalonNameInput) masterSalonNameInput.value = '';
 
         if (formTitleEl) formTitleEl.textContent = defaultFormTitle;
         if (submitBtn) submitBtn.textContent = defaultSubmitText;
         if (cancelEditBtn) {
             cancelEditBtn.hidden = true;
             cancelEditBtn.style.display = 'none';
-        }
-        if (initialServiceFields) {
-            initialServiceFields.hidden = false;
-            initialServiceFields.style.display = '';
         }
 
         setPhotoPreview('', 'Фото не выбрано');
@@ -237,6 +239,8 @@
 
         if (masterIdInput) masterIdInput.value = master.id;
         if (masterNameInput) masterNameInput.value = master.name || '';
+        if (masterSalonNameInput) masterSalonNameInput.value = (master.salonName || '').trim();
+
         if (masterCategorySelect) {
             const hasOption = Array.from(masterCategorySelect.options).some(opt => opt.value === master.category);
             if (hasOption) masterCategorySelect.value = master.category;
@@ -266,10 +270,6 @@
         if (cancelEditBtn) {
             cancelEditBtn.hidden = false;
             cancelEditBtn.style.display = 'inline-flex';
-        }
-        if (initialServiceFields) {
-            initialServiceFields.hidden = true;
-            initialServiceFields.style.display = 'none';
         }
 
         setStatus(`Редактирование карточки #${master.id}`, '');
@@ -317,6 +317,9 @@
 
             const locationText = [master.district, master.address].filter(Boolean).join(', ');
             const priceText = master.price > 0 ? `от ${master.price} ₽` : 'цена по услугам';
+            const salonLabel = master.salonName
+                ? ` • Салон: ${escapeHtml(master.salonName)}`
+                : '';
 
             const avatarHtml = master.photoUrl
                 ? `<img class="admin-master-badge" src="${escapeHtml(master.photoUrl)}" alt="${escapeHtml(master.name)}" style="object-fit: cover;" />`
@@ -330,11 +333,12 @@
                     <div class="admin-master-details">
                         <h4>${escapeHtml(master.name)}</h4>
                         <div class="admin-master-meta">
-                            ${escapeHtml(master.specialization)} • ${escapeHtml(priceText)} • ★ ${escapeHtml(master.rating)}
+                            ${escapeHtml(master.specialization)}${salonLabel} • ${escapeHtml(priceText)} • ★ ${escapeHtml(master.rating)}
                             ${locationText ? ` • ${escapeHtml(locationText)}` : ''}
                         </div>
                         <div class="admin-tags-row">
                             <span class="admin-tag">${escapeHtml(master.category)}</span>
+                            ${master.salonName ? `<span class="admin-tag">Салон: ${escapeHtml(master.salonName)}</span>` : ''}
                             ${master.phone ? `<span class="admin-tag">${escapeHtml(master.phone)}</span>` : ''}
                         </div>
                     </div>
@@ -393,6 +397,7 @@
         setTimeout(() => {
             if (masterIdInput) masterIdInput.value = '';
             if (masterPhotoUrlInput) masterPhotoUrlInput.value = '';
+            if (masterSalonNameInput) masterSalonNameInput.value = '';
             setPhotoPreview('', 'Фото не выбрано');
             updateAddressPreview();
         }, 0);
@@ -408,6 +413,7 @@
 
         const editingId = masterIdInput?.value?.trim() || '';
         const name = masterNameInput?.value.trim() || '';
+        const salonName = masterSalonNameInput?.value.trim() || '';
         const category = masterCategorySelect?.value || 'Услуги';
         const specialization = masterSpecInput?.value.trim() || category;
         const price = Number(masterPriceInput?.value) || 0;
@@ -422,6 +428,9 @@
         const photoUrl = masterPhotoUrlInput?.value.trim() || '';
 
         const meta = {
+            name,
+            salonName,
+            isSalon: Boolean(salonName),
             category,
             specialization,
             price,
@@ -437,6 +446,7 @@
 
         const apiPayload = {
             Name: name,
+            SalonName: salonName,
             Specialization: specialization,
             Phone: phone,
             District: district,
@@ -448,15 +458,9 @@
         };
 
         if (!editingId) {
-            const customServiceName = initialServiceNameInput?.value.trim();
-            const customServicePriceRaw = initialServicePriceInput?.value.trim();
-            const customDurationRaw = Number(initialServiceDurationInput?.value);
-
-            apiPayload.InitialServiceName = customServiceName || category;
-            apiPayload.InitialServicePrice = customServicePriceRaw
-                ? Number(customServicePriceRaw)
-                : (price > 0 ? price : null);
-            apiPayload.InitialServiceDuration = customDurationRaw > 0 ? customDurationRaw : 60;
+            apiPayload.InitialServiceName = category;
+            apiPayload.InitialServicePrice = price > 0 ? price : null;
+            apiPayload.InitialServiceDuration = 60;
         }
 
         if (submitBtn) submitBtn.disabled = true;

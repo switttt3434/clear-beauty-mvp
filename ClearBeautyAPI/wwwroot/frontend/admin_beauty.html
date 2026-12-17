@@ -61,8 +61,13 @@
 
                         <div class="admin-form-grid">
                             <div class="admin-form-group">
-                                <label for="masterName">Имя и фамилия мастера / Название салона *</label>
-                                <input type="text" id="masterName" class="admin-form-control" placeholder="Например: Елена Петрова" required>
+                                <label for="masterName">Имя и фамилия мастера *</label>
+                                <input type="text" id="masterName" class="admin-form-control" placeholder="Только имя мастера, например: Елена Петрова" required>
+                            </div>
+
+                            <div class="admin-form-group">
+                                <label for="masterSalonName">Салон (если не салон — оставьте пустым)</label>
+                                <input type="text" id="masterSalonName" class="admin-form-control" placeholder="Название салона">
                             </div>
 
                             <div class="admin-form-group">
@@ -115,8 +120,8 @@
                                 <label for="masterStreet">Адрес салона или кабинета</label>
                                 <div class="address-group">
                                     <span class="street-prefix">Ул.</span>
-                                    <input type="text" id="masterStreet" class="admin-form-control" placeholder="Улица (например, Ленина)">
-                                    <input type="text" id="masterHouse" class="admin-form-control" placeholder="Дом (например, 10)">
+                                    <input type="text" id="masterStreet" class="admin-form-control address-street" placeholder="Улица (например, Ленина)">
+                                    <input type="text" id="masterHouse" class="admin-form-control address-house" placeholder="Дом (например, 10)">
                                 </div>
                             </div>
 
@@ -130,24 +135,6 @@
                             <div class="admin-form-group full-width">
                                 <label for="masterDescription">Описание / услуги мастера</label>
                                 <textarea id="masterDescription" class="admin-form-control" placeholder="Краткое описание специализации и услуг"></textarea>
-                            </div>
-
-                            <!-- Блок первой услуги (при редактировании скрывается в JS) -->
-                            <div class="admin-form-group full-width" id="initialServiceFields">
-                                <div class="admin-form-grid">
-                                    <div class="admin-form-group">
-                                        <label for="initialServiceName">Первая услуга (название)</label>
-                                        <input type="text" id="initialServiceName" class="admin-form-control" placeholder="Если пусто — возьмётся специализация">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label for="initialServicePrice">Цена услуги (₽)</label>
-                                        <input type="number" id="initialServicePrice" class="admin-form-control" min="0" placeholder="1500">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label for="initialServiceDuration">Длительность (мин)</label>
-                                        <input type="number" id="initialServiceDuration" class="admin-form-control" min="5" value="60">
-                                    </div>
-                                </div>
                             </div>
                         </div>
 

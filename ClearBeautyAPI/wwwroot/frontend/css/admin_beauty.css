@@ -448,6 +448,72 @@ body.admin-body {
     .admin-btn-delete:hover {
         background: #FDECEC;
     }
+.address-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.street-prefix {
+    flex-shrink: 0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.address-group .address-street {
+    flex: 1.6 1 0;
+    min-width: 0;
+}
+
+.address-group .address-house {
+    flex: 0.9 1 0;
+    min-width: 0;
+}
+
+.salon-field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.salon-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    cursor: pointer;
+    width: fit-content;
+}
+
+.salon-field-wrap .admin-form-control {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+.admin-master-actions .admin-btn-edit,
+button.admin-btn-edit {
+    background: #f3f2f6 !important;
+    color: #3f3b47 !important;
+    border: none !important;
+    border-radius: 10px !important;
+    padding: 8px 16px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    transition: background 0.2s ease, color 0.2s ease !important;
+}
+
+    .admin-master-actions .admin-btn-edit:hover,
+    button.admin-btn-edit:hover {
+        background: #e7e4ee !important;
+        color: #1f1d24 !important;
+    }
 
 @media (max-width: 850px) {
     .admin-layout-grid {
