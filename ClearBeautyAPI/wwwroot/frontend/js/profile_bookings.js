@@ -118,10 +118,14 @@ document.addEventListener("DOMContentLoaded", async function () {
         const bookingId = upcoming.id ?? upcoming.Id ?? "";
         const status = String(upcoming.status ?? upcoming.Status ?? "").toLowerCase();
 
-        const statusText = status === "confirmed" ? "Запись подтверждена"
-            : status === "cancelled" ? "Отменена"
-            : "Ожидает подтверждения";
+        const statusText = status === "cancelled"
+            ? "Отменена"
+            : "Запись подтверждена";
 
+        const statusClass = status === "cancelled"
+            ? "appointment-status appointment-status--cancelled"
+            : "appointment-status appointment-status--confirmed";
+     
         container.innerHTML = `
             <div class="appointment-card">
                 <div class="appointment-date">
@@ -132,7 +136,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     <h4>${escapeHtmlBooking(serviceName)}</h4>
                     <p>${escapeHtmlBooking(masterName)}${salonName ? " · " + escapeHtmlBooking(salonName) : ""}</p>
                     <p>${escapeHtmlBooking(dateStr)}${timeStr ? " · " + escapeHtmlBooking(timeStr) : ""}</p>
-                    <span class="appointment-status">${escapeHtmlBooking(statusText)}</span>
+                   <span class="${statusClass}">${escapeHtmlBooking(statusText)}</span>
                 </div>
                 <button type="button" class="appointment-more">Подробнее</button>
             </div>
