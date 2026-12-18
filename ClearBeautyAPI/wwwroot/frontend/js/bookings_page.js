@@ -52,7 +52,7 @@ function getStatusMeta(statusRaw) {
     const s = String(statusRaw ?? "").toLowerCase();
     if (s === "confirmed") return { key: "confirmed", text: "Запись подтверждена" };
     if (s === "cancelled") return { key: "cancelled", text: "Отменена" };
-    return { key: "new", text: "Ожидает подтверждения" };
+    return { key: "new", text: "Запись подтверждена" };
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -118,7 +118,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             const statusMeta = getStatusMeta(b.status ?? b.Status);
             const bookingId = b.id ?? b.Id ?? "";
             const priceText = info.price ? ` · ${info.price} ₽` : "";
-            const masterHref = info.masterId ? `master_profile.html?id=${encodeURIComponent(info.masterId)}` : "index.html";
+            const reviewHref = info.masterId
+                ? `master_profile.html?id=${encodeURIComponent(info.masterId)}#reviews`
+                : "index.html";
 
             const cancelBtnHtml = statusMeta.key !== "cancelled"
                 ? `<button type="button" class="appointment-cancel" data-cancel="${escapeHtmlBookingsPage(bookingId)}" style="background:#fff0f3;color:#b42348;border:1px solid #f5c2cf;border-radius:8px;padding:6px 12px;cursor:pointer;">Отменить</button>`
@@ -136,7 +138,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         <p>${escapeHtmlBookingsPage(dateStr)}${timeStr ? " · " + escapeHtmlBookingsPage(timeStr) : ""}</p>
                         <span class="appointment-status">${escapeHtmlBookingsPage(statusMeta.text)}</span>
                         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <a class="text-link" href="${escapeHtmlBookingsPage(masterHref)}">К мастеру</a>
+                            <a class="appointment-review-btn" href="${escapeHtmlBookingsPage(reviewHref)}">Оставить отзыв</a>
                             <button type="button" class="appointment-more" data-details="${escapeHtmlBookingsPage(bookingId)}">Подробнее</button>
                             ${cancelBtnHtml}
                         </div>

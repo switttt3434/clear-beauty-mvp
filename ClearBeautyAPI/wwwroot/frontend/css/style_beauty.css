@@ -1055,6 +1055,24 @@ input[type="range"] {
     font-size: 10px;
 }
 
+.appointment-review-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1px solid #eee8f8;
+    color: #8066a8;
+    border-radius: 9px;
+    padding: 10px 13px;
+    font-size: 10px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.appointment-review-btn:hover {
+    background: #faf8fc;
+}
+
 
 /* ИЗБРАННЫЕ МАСТЕРА */
 

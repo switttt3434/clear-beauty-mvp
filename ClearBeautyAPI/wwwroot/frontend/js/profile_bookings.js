@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const statusText = status === "confirmed" ? "Запись подтверждена"
             : status === "cancelled" ? "Отменена"
-            : "Ожидает подтверждения";
+            : "Запись подтверждена";
 
         container.innerHTML = `
             <div class="appointment-card">
