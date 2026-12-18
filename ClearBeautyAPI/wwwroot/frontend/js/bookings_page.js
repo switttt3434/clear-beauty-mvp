@@ -52,7 +52,7 @@ function getStatusMeta(statusRaw) {
     const s = String(statusRaw ?? "").toLowerCase();
     if (s === "confirmed") return { key: "confirmed", text: "Запись подтверждена" };
     if (s === "cancelled") return { key: "cancelled", text: "Отменена" };
-    return { key: "new", text: "Запись подтверждена" };
+    return { key: "new", text: "Ожидает подтверждения" };
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
