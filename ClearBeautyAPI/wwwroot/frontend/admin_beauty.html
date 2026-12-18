@@ -159,7 +159,20 @@
             </main>
         </div>
     </div>
+
+    <div id="adminDeleteModal" class="admin-modal" hidden>
+        <div class="admin-modal-backdrop" data-admin-delete-cancel></div>
+        <div class="admin-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="adminDeleteTitle">
+            <h3 id="adminDeleteTitle">Удалить мастера?</h3>
+            <p id="adminDeleteMessage">Это действие нельзя отменить.</p>
+            <div class="admin-modal-actions">
+                <button type="button" class="admin-btn admin-btn-secondary" data-admin-delete-cancel>Отмена</button>
+                <button type="button" class="admin-btn admin-btn-danger" id="adminDeleteConfirmBtn">Удалить</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/auth.js"></script>
-    <script src="js/admin_beauty.js"></script>
+    <script src="js/admin_beauty.js?v=2"></script>
 </body>
 </html>

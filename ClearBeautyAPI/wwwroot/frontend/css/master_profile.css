@@ -71,10 +71,45 @@
     align-items: flex-start;
 }
 
+.master-profile-name-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+
 .master-profile-name {
     font-size: 32px;
     margin: 5px 0 12px;
     color: #3c304b;
+}
+
+.master-profile-favorite {
+    position: static;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    margin-top: 4px;
+    border: 1px solid #e2d8f0;
+    border-radius: 12px;
+    background: #faf8fc;
+    color: #85739f;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.master-profile-favorite:hover {
+    color: #e66b91;
+    border-color: #efc5d5;
+    background: #fff7fa;
+}
+
+.master-profile-favorite.active {
+    color: #e66b91;
+    border-color: #efc5d5;
+    background: #fff7fa;
 }
 
 .master-profile-specialty {

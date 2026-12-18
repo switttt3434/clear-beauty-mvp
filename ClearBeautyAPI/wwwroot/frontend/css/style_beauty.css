@@ -1118,7 +1118,8 @@ input[type="range"] {
     flex-direction: column;
 }
 
-.settings-list a {
+.settings-list a,
+.settings-list .settings-row {
     display: flex;
     justify-content: space-between;
     padding: 15px 0;
@@ -1126,14 +1127,86 @@ input[type="range"] {
     color: #625d75;
     font-size: 12px;
     border-bottom: 1px solid #f0edf4;
+    cursor: pointer;
 }
 
-.settings-list a:last-child {
+.settings-list > :last-child {
     border-bottom: none;
 }
 
-.settings-list a:hover {
+.settings-list a:hover,
+.settings-list .settings-row:hover,
+.settings-list .settings-row.is-open {
     color: #9175ba;
+}
+
+.settings-panel {
+    padding: 4px 0 16px;
+    border-bottom: 1px solid #f0edf4;
+}
+
+.settings-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    color: #625d75;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.settings-toggle input {
+    width: 16px;
+    height: 16px;
+    accent-color: #9175ba;
+}
+
+.settings-password-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.settings-password-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #625d75;
+    font-size: 12px;
+}
+
+.settings-password-form input {
+    border: 1px solid #e2d8f0;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #40364d;
+}
+
+.settings-password-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.settings-status {
+    margin: 4px 0 0;
+    min-height: 1.2em;
+    font-size: 11px;
+    color: #7a6f8d;
+}
+
+.settings-status.settings-error {
+    font-size: 14px;
+    color: #c45b7a;
+}
+
+.settings-status.settings-success {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f9a5a;
 }
 
 .text-link {

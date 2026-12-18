@@ -35,6 +35,60 @@
 
     let masters = [];
     let isUploadingPhoto = false;
+    let pendingDeleteId = null;
+
+    const deleteModal = document.getElementById('adminDeleteModal');
+    const deleteMessage = document.getElementById('adminDeleteMessage');
+    const deleteConfirmBtn = document.getElementById('adminDeleteConfirmBtn');
+
+    function openDeleteModal(id, label) {
+        pendingDeleteId = id;
+        if (deleteMessage) {
+            deleteMessage.textContent = `Удалить мастера «${label}»? Это действие нельзя отменить.`;
+        }
+        if (deleteModal) deleteModal.hidden = false;
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        if (deleteModal) deleteModal.hidden = true;
+    }
+
+    async function deleteMasterById(id) {
+        try {
+            await fetch(`${API_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        } catch {
+            // Игнорируем ошибку, если DELETE ещё не реализован
+        }
+
+        if (masterIdInput && String(masterIdInput.value) === String(id)) {
+            resetMasterForm();
+        }
+
+        masters = masters.filter(m => String(m.id) !== String(id));
+        const savedMetaMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        delete savedMetaMap[id];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedMetaMap));
+
+        renderMasters();
+    }
+
+    deleteModal?.querySelectorAll('[data-admin-delete-cancel]').forEach(el => {
+        el.addEventListener('click', closeDeleteModal);
+    });
+
+    deleteConfirmBtn?.addEventListener('click', async () => {
+        const id = pendingDeleteId;
+        if (!id) return;
+        closeDeleteModal();
+        await deleteMasterById(id);
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && deleteModal && !deleteModal.hidden) {
+            closeDeleteModal();
+        }
+    });
 
     menuButtons.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -351,36 +405,23 @@
             listContainer.appendChild(item);
         });
 
-        document.querySelectorAll('.admin-btn-edit').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.getAttribute('data-id');
-                window.startEditMaster(id);
-            });
-        });
-
-        document.querySelectorAll('.admin-btn-delete').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const id = btn.getAttribute('data-id');
-
-                try {
-                    await fetch(`${API_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
-                } catch {
-                    // Игнорируем ошибку, если DELETE ещё не реализован
-                }
-
-                if (masterIdInput && String(masterIdInput.value) === String(id)) {
-                    resetMasterForm();
-                }
-
-                masters = masters.filter(m => String(m.id) !== String(id));
-                const savedMetaMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-                delete savedMetaMap[id];
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedMetaMap));
-
-                renderMasters();
-            });
-        });
     }
+
+    listContainer?.addEventListener('click', event => {
+        const editBtn = event.target.closest('.admin-btn-edit');
+        if (editBtn) {
+            window.startEditMaster(editBtn.getAttribute('data-id'));
+            return;
+        }
+
+        const deleteBtn = event.target.closest('.admin-btn-delete');
+        if (!deleteBtn) return;
+
+        const id = deleteBtn.getAttribute('data-id');
+        const master = masters.find(m => String(m.id) === String(id));
+        const label = master?.name || `ID ${id}`;
+        openDeleteModal(id, label);
+    });
 
     masterStreetInput?.addEventListener('input', updateAddressPreview);
     masterHouseInput?.addEventListener('input', updateAddressPreview);

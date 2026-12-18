@@ -448,6 +448,70 @@ body.admin-body {
     .admin-btn-delete:hover {
         background: #FDECEC;
     }
+
+.admin-modal[hidden] {
+    display: none !important;
+}
+
+.admin-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.admin-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(31, 31, 36, 0.45);
+}
+
+.admin-modal-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(420px, 100%);
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: 0 18px 50px rgba(31, 31, 36, 0.18);
+}
+
+.admin-modal-dialog h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    color: var(--text-main);
+}
+
+.admin-modal-dialog p {
+    margin: 0 0 22px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.admin-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-btn-danger {
+    background: #D94A4A;
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.admin-btn-danger:hover {
+    background: #c13d3d;
+}
 .address-group {
     display: flex;
     align-items: center;

@@ -98,6 +98,25 @@ namespace ClearBeautyAPI.Controllers
             if (target == null) return NotFound(new { message = "Мастер не найден." });
             var (masterId, masterUserId) = target.Value;
 
+            if (masterUserId.HasValue && authorId == masterUserId.Value)
+                return BadRequest(new { message = "Нельзя оставить отзыв самому себе." });
+
+            if (masterId.HasValue)
+            {
+                var hasBooking = await _context.Bookings.AsNoTracking()
+                    .Where(b => b.UserId == authorId && b.Status != "cancelled")
+                    .Join(_context.Services, b => b.ServiceId, s => s.Id, (b, s) => s.MasterId)
+                    .AnyAsync(mid => mid == masterId.Value);
+                if (!hasBooking)
+                    return StatusCode(StatusCodes.Status403Forbidden,
+                        new { message = "Отзыв можно оставить после записи к этому мастеру." });
+            }
+            else
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    new { message = "Отзыв можно оставить после записи к этому мастеру." });
+            }
+
             var review = new MasterReview
             {
                 MasterId = masterId,

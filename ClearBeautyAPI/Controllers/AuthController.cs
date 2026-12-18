@@ -26,6 +26,7 @@ namespace ClearBeautyAPI.Controllers
 
         public record RegisterRequest(string Name, string Email, string Password, string? Phone, string? Role);
         public record LoginRequest(string Email, string Password);
+        public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
         [HttpPost("register")]
         public async Task<ActionResult<object>> Register(RegisterRequest req)
@@ -91,6 +92,33 @@ namespace ClearBeautyAPI.Controllers
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return NoContent();
+        }
+
+        [Authorize]
+        [HttpPost("change-password")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordRequest req)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return Unauthorized();
+
+            var currentPassword = req.CurrentPassword ?? "";
+            var newPassword = (req.NewPassword ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+                return BadRequest(new { message = "Заполните текущий и новый пароль." });
+            if (newPassword.Length < 4)
+                return BadRequest(new { message = "Новый пароль должен быть не короче 4 символов." });
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+            if (user == null) return Unauthorized();
+
+            var verify = _hasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword);
+            if (verify == PasswordVerificationResult.Failed)
+                return BadRequest(new { message = "Неверный текущий пароль." });
+
+            user.PasswordHash = _hasher.HashPassword(user, newPassword);
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Пароль обновлён." });
         }
 
         private async Task SignInUser(User user)

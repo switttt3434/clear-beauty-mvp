@@ -47,7 +47,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             <section class="master-profile-main">
                 <div><img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(master.name)}" class="master-profile-photo" onerror="this.src='images/masters/master-01.jpg'"></div>
                 <div class="master-profile-info">
-                    <h1 class="master-profile-name">${escapeHtml(master.name)}</h1>
+                    <div class="master-profile-name-row">
+                        <h1 class="master-profile-name">${escapeHtml(master.name)}</h1>
+                        <button class="favorite master-profile-favorite" type="button" data-favorite="${escapeAttr(master.id)}"></button>
+                    </div>
                     <div class="master-profile-specialty">${escapeHtml(master.specialization || "Бьюти-мастер")}</div>
                     <div class="master-profile-rating" id="master-rating-summary"><span>Загрузка рейтинга…</span></div>
                     <p class="master-profile-description">${escapeHtml(master.description || "Описание скоро появится.")}</p>
@@ -84,6 +87,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         `;
 
         bindBookingForm(master);
+        bindFavoriteButton(master);
         ClearBeautyReviews.initProfile(master);
         if (location.hash === "#reviews") {
             document.getElementById("reviews")?.scrollIntoView();
@@ -111,6 +115,55 @@ function escapeHtml(value) {
 
 function escapeAttr(value) {
     return escapeHtml(value);
+}
+
+async function bindFavoriteButton(master) {
+    const button = document.querySelector(".master-profile-favorite");
+    if (!button || !window.ClearBeautyFavorites || !window.ClearBeautyCards) return;
+
+    const id = String(master.id);
+    let selected = false;
+    let busy = false;
+
+    const paint = () => {
+        ClearBeautyCards.setHeart(button, selected);
+        button.disabled = busy;
+    };
+
+    try {
+        const ids = await ClearBeautyFavorites.getIds();
+        selected = ids.has(id);
+    } catch (error) {
+        ClearBeautyFavorites.handleError(error);
+    }
+    paint();
+
+    button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (busy) return;
+        if (!ClearBeautyFavorites.accountId()) {
+            location.href = ClearBeautyFavorites.loginUrl();
+            return;
+        }
+
+        busy = true;
+        paint();
+        try {
+            if (selected) {
+                await ClearBeautyFavorites.remove(id);
+                selected = false;
+            } else {
+                await ClearBeautyFavorites.add(id);
+                selected = true;
+            }
+        } catch (error) {
+            ClearBeautyFavorites.handleError(error);
+        } finally {
+            busy = false;
+            paint();
+        }
+    });
 }
 
 function renderBookingBlock(master) {

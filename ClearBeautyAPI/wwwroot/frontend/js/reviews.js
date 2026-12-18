@@ -31,6 +31,38 @@ window.ClearBeautyReviews = (function () {
         container.querySelector("a").href = loginUrl(master);
     }
 
+    function showBookingGate(container, message) {
+        container.innerHTML = '<div class="review-auth-gate"><p></p><a class="review-login-link" href="#booking">Записаться к мастеру</a></div>';
+        container.querySelector("p").textContent = message;
+    }
+
+    async function hasVisitedMaster(userId, master) {
+        const masterId = String(master.id ?? master.Id);
+        const response = await fetch(`/api/bookings/user/${encodeURIComponent(userId)}`, { cache: "no-store" });
+        if (!response.ok) return false;
+        const payload = await response.json();
+        const bookings = Array.isArray(payload) ? payload : [];
+        const active = bookings.filter(b => String(b.status ?? b.Status ?? "").toLowerCase() !== "cancelled");
+        if (!active.length) return false;
+
+        const mastersResponse = await fetch("/api/masters", { cache: "no-store" });
+        if (!mastersResponse.ok) return false;
+        const masters = await mastersResponse.json();
+        const serviceToMaster = new Map();
+        for (const item of masters) {
+            const mid = String(item.id ?? item.Id);
+            for (const service of item.services ?? item.Services ?? []) {
+                const sid = Number(service.id ?? service.Id);
+                if (!Number.isNaN(sid)) serviceToMaster.set(sid, mid);
+            }
+        }
+
+        return active.some(booking => {
+            const sid = Number(booking.serviceId ?? booking.ServiceId);
+            return serviceToMaster.get(sid) === masterId;
+        });
+    }
+
     function updateSummary(reviews) {
         const ratingEl = document.getElementById("master-rating-summary");
         const title = document.getElementById("master-reviews-title");
@@ -147,8 +179,13 @@ window.ClearBeautyReviews = (function () {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ rating, text, expectedUserId: user.id })
                 });
-                if (response.status === 401 || response.status === 403) {
+                if (response.status === 401) {
                     showGate(container, master, "Сеанс закончился. Войдите снова, чтобы оставить отзыв.");
+                    return;
+                }
+                if (response.status === 403) {
+                    const body = await response.json().catch(() => ({}));
+                    showBookingGate(container, body.message || "Отзыв можно оставить после записи к этому мастеру.");
                     return;
                 }
                 if (!response.ok) {
@@ -204,6 +241,15 @@ window.ClearBeautyReviews = (function () {
             const verifiedUser = await response.json();
             if (String(verifiedUser.id) !== String(current.id)) {
                 showGate(container, master, "Подтвердите вход в свой аккаунт.");
+                return;
+            }
+            if (String(master.id).startsWith("local-") && String(master.id) === `local-${verifiedUser.id}`) {
+                showBookingGate(container, "Нельзя оставить отзыв самому себе.");
+                return;
+            }
+            const visited = await hasVisitedMaster(verifiedUser.id, master);
+            if (!visited) {
+                showBookingGate(container, "Отзыв можно оставить после записи к этому мастеру.");
                 return;
             }
             renderForm(container, master, verifiedUser, async saved => {

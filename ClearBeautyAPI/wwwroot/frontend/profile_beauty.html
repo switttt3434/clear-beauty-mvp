@@ -169,20 +169,63 @@
                     </div>
 
                     <div class="settings-list">
-                        <a href="#">
+                        <a href="#" class="settings-row" data-panel="notifications">
                             <span>Уведомления</span>
-                            <span>→</span>
+                            <span class="settings-row-arrow">→</span>
                         </a>
+                        <div class="settings-panel" data-panel="notifications" hidden>
+                            <label class="settings-toggle">
+                                <input type="checkbox" data-setting="email">
+                                <span>Email-уведомления</span>
+                            </label>
+                            <label class="settings-toggle">
+                                <input type="checkbox" data-setting="bookings">
+                                <span>Напоминания о записях</span>
+                            </label>
+                            <label class="settings-toggle">
+                                <input type="checkbox" data-setting="marketing">
+                                <span>Новости и предложения</span>
+                            </label>
+                            <p class="settings-status" role="status" aria-live="polite"></p>
+                        </div>
 
-                        <a href="#">
+                        <a href="#" class="settings-row" data-panel="password">
                             <span>Изменение пароля</span>
-                            <span>→</span>
+                            <span class="settings-row-arrow">→</span>
                         </a>
+                        <div class="settings-panel" data-panel="password" hidden>
+                            <form id="settings-password-form" class="settings-password-form">
+                                <label>Текущий пароль
+                                    <input type="password" name="currentPassword" autocomplete="current-password" required>
+                                </label>
+                                <label>Новый пароль
+                                    <input type="password" name="newPassword" autocomplete="new-password" minlength="4" required>
+                                </label>
+                                <label>Повторите новый пароль
+                                    <input type="password" name="confirmPassword" autocomplete="new-password" minlength="4" required>
+                                </label>
+                                <div class="settings-password-actions">
+                                    <p class="settings-status" role="status" aria-live="polite"></p>
+                                    <button type="submit" class="edit-profile-button">Сохранить пароль</button>
+                                </div>
+                            </form>
+                        </div>
 
-                        <a href="#">
+                        <a href="#" class="settings-row" data-panel="privacy">
                             <span>Конфиденциальность</span>
-                            <span>→</span>
+                            <span class="settings-row-arrow">→</span>
                         </a>
+                        <div class="settings-panel" data-panel="privacy" hidden>
+                            <label class="settings-toggle">
+                                <input type="checkbox" data-setting="showPhone">
+                                <span>Показывать телефон мастерам</span>
+                            </label>
+                            <label class="settings-toggle">
+                                <input type="checkbox" data-setting="showInSearch">
+                                <span>Показывать профиль в поиске</span>
+                            </label>
+                            <p class="settings-status" role="status" aria-live="polite"></p>
+                        </div>
                     </div>
                 </section>
 
@@ -199,6 +242,7 @@
 <script src="js/master-cards.js"></script>
 <script src="js/profile_favorites.js"></script>
 <script src="js/profile_bookings.js"></script>
+<script src="js/profile_settings.js"></script>
 
 </body>
 </html>
