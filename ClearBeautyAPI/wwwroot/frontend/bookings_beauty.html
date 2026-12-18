@@ -54,10 +54,11 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" id="bookings-filters">
                 <button type="button" class="back-to-catalog" data-filter="all">Все</button>
                 <button type="button" class="back-to-catalog" data-filter="upcoming">Предстоящие</button>
+                <button type="button" class="back-to-catalog" data-filter="completed">Завершённые</button>
                 <button type="button" class="back-to-catalog" data-filter="cancelled">Отменённые</button>
             </div>
 
-            <div id="bookings-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;">
+            <div id="bookings-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px;">
                 <p style="color:#888;padding:20px;">Загрузка...</p>
             </div>
         </div>

@@ -41,7 +41,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         const isOwn = window.ClearBeautyAuth && ClearBeautyAuth.isMaster()
             && window.ClearBeautyMasterData
             && ClearBeautyMasterData.getCurrent()
-            && String(ClearBeautyMasterData.getCurrent().id) === String(master.id);
+            && (String(ClearBeautyMasterData.getCurrent().id) === String(master.id)
+                || (master.userId != null && String(master.userId) === String(ClearBeautyAuth.getCurrentUser()?.id)));
 
         container.innerHTML = `
             <section class="master-profile-main">
@@ -99,7 +100,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 async function loadMaster(masterId) {
     const local = String(masterId).startsWith("local-") && window.ClearBeautyMasterData && ClearBeautyMasterData.getById(masterId);
-    if (local) return ClearBeautyMasterData.toCatalogItem(local);
+    if (local) {
+        // Старые ссылки с local-id переводим на реальную карточку из Neon.
+        const res = await fetch(`/api/masters/by-user/${encodeURIComponent(local.userId)}`);
+        if (res.ok) return res.json();
+        if (res.status === 404) return ClearBeautyMasterData.toCatalogItem(local);
+        throw new Error("Не удалось загрузить карточку мастера из базы.");
+    }
 
     const response = await fetch(`/api/masters/${encodeURIComponent(masterId)}`);
     if (!response.ok) throw new Error("Мастер не найден");
@@ -167,6 +174,9 @@ async function bindFavoriteButton(master) {
 }
 
 function renderBookingBlock(master) {
+    if (master.isLocalMaster) {
+        return '<div class="booking-auth-gate">Онлайн-запись станет доступна после сохранения профиля мастера в базе данных.</div>';
+    }
     const loggedIn = window.ClearBeautyAuth && ClearBeautyAuth.isLoggedIn();
     if (!loggedIn) {
         const next = "master_profile.html";
@@ -256,6 +266,11 @@ function bindBookingForm(master) {
                 body: JSON.stringify(booking)
             });
 
+            if (res.status === 401 || res.status === 403) {
+                alert("Войдите заново, чтобы записаться на услугу.");
+                location.href = "auth.html?reauth=1&next=" + encodeURIComponent("master_profile.html" + location.search + "#booking");
+                return;
+            }
             if (!res.ok) {
                 const errText = await res.text();
                 throw new Error(errText || ("Ошибка сервера: " + res.status));
@@ -302,7 +317,7 @@ function showBookingSuccess(saved, master, date, time) {
         </div>
         <div style="font-size:12px;color:#625d76;line-height:1.6;">
             <div><b>Запись №${saved.id}</b></div>
-            <div>Мастер: ${master.name}</div>
+            <div>Мастер: ${escapeHtml(master.name)}</div>
             <div>Дата: ${date} в ${time}</div>
         </div>
         <div style="margin-top:12px;display:flex;gap:8px;">

@@ -317,15 +317,8 @@ window.ClearBeautyAuth = (function () {
             const home = isAdminUser
                 ? "admin_beauty.html"
                 : (isMaster(user) ? "master_cabinet.html" : "profile_beauty.html");
-            let unread = 0;
-            if (!isAdminUser && isMaster(user) && window.ClearBeautyMasterData) {
-                unread = ClearBeautyMasterData.getUnreadCount(user.id) || 0;
-            }
-            const badge = unread
-                ? '<span class="header-auth-badge">' + unread + "</span>"
-                : "";
             const masterLink = (!isAdminUser && isMaster(user))
-                ? '<a class="header-auth-login" href="master_cabinet.html">Кабинет' + badge + "</a>"
+                ? '<a class="header-auth-login" data-master-bookings href="master_cabinet.html">Кабинет</a>'
                 : "";
             slot.innerHTML =
                 masterLink +
@@ -341,11 +334,31 @@ window.ClearBeautyAuth = (function () {
         }
 
         actions.appendChild(slot);
+        const masterLink = slot.querySelector("[data-master-bookings]");
+        if (masterLink && Number.isInteger(Number(user?.id)) && Number(user.id) > 0) {
+            fetch(`/api/bookings/master/${Number(user.id)}/unread-count`, { cache: "no-store" })
+                .then(res => res.ok ? res.json() : null)
+                .then(data => {
+                    if (!masterLink.isConnected || String(getCurrentUser()?.id) !== String(user.id)) return;
+                    if (Number(data?.count) > 0) {
+                        const badge = document.createElement("span");
+                        badge.className = "header-auth-badge";
+                        badge.textContent = String(data.count);
+                        masterLink.appendChild(badge);
+                    }
+                }).catch(() => {});
+        }
 
         const logoutBtn = slot.querySelector("[data-auth-logout]");
         if (logoutBtn) {
-            logoutBtn.addEventListener("click", function () {
-                logout();
+            logoutBtn.addEventListener("click", async function () {
+                logoutBtn.disabled = true;
+                try { await logout(); }
+                catch (err) {
+                    alert(err.message || "Не удалось выйти.");
+                    logoutBtn.disabled = false;
+                    return;
+                }
                 const currentPage = location.pathname.split("/").pop() || "index.html";
                 if (currentPage === "admin_beauty.html" || currentPage === "master_cabinet.html") {
                     location.href = "auth.html";

@@ -371,3 +371,79 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Работа с визитами */
+.cabinet-badge[hidden],
+.cabinet-completion-form[hidden] {
+    display: none;
+}
+
+.cabinet-visit-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-top: 12px;
+}
+
+.cabinet-visit-actions .cabinet-add-btn {
+    margin: 0;
+}
+
+.cabinet-complete-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #71569f;
+    cursor: pointer;
+}
+
+.cabinet-complete-label input {
+    width: 17px;
+    height: 17px;
+    accent-color: #8b6fbf;
+    cursor: pointer;
+}
+
+.cabinet-completion-form {
+    margin-top: 14px;
+    padding: 14px;
+    border: 1px solid #e7e0f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.cabinet-completion-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #6b5b85;
+    font-size: 13px;
+}
+
+.cabinet-completion-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: #302b48;
+    border: 1px solid #ded2f3;
+    border-radius: 9px;
+    resize: vertical;
+}
+
+.cabinet-completion-form textarea:focus {
+    outline: 2px solid #d6c6eb;
+}
+
+.cabinet-completion-form .cabinet-completion-hint {
+    font-size: 12px;
+    color: #858095;
+    margin: 8px 0 12px;
+}
+
+.cabinet-booking button:disabled,
+#cabinet-bookings button:disabled {
+    opacity: .55;
+    cursor: wait;
+}

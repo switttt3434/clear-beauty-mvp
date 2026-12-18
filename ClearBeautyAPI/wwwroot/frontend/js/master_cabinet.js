@@ -66,6 +66,20 @@ document.addEventListener("DOMContentLoaded", async function () {
     );
     let imageUrl = profile.imageUrl || "";
 
+    let bookings = [];
+    let bookingsLoading = true;
+    let bookingsError = "";
+    let bookingBusy = false;
+    const completionDrafts = new Map();
+
+    function isActiveBooking(b) {
+        return b.status !== "cancelled" && b.status !== "completed";
+    }
+
+    function unreadCount() {
+        return bookings.filter(b => isActiveBooking(b) && !b.masterRead).length;
+    }
+
     function escapeHtml(value) {
         return String(value || "")
             .replace(/&/g, "&amp;")
@@ -89,38 +103,185 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function renderBookings() {
-        const bookings = ClearBeautyMasterData.getBookingsForCurrentMaster();
-        const unread = bookings.filter(b => !b.read).length;
-        if (!bookings.length) {
+        const unread = unreadCount();
+        const cards = bookings.map(b => {
+            const id = Number(b.id);
+            const completed = b.status === "completed";
+            const cancelled = b.status === "cancelled";
+            const active = isActiveBooking(b);
+            const draft = completionDrafts.get(id);
+            const statusText = completed ? "✓ Визит завершён"
+                : cancelled ? "Отменена"
+                : "Запись подтверждена";
+            const statusClass = completed ? "completed" : cancelled ? "cancelled" : "confirmed";
             return `
-                <section class="cabinet-section" id="cabinet-bookings">
-                    <div class="cabinet-section-head">
-                        <h2>Заявки на запись</h2>
+                <article class="cabinet-booking ${active && !b.masterRead ? "is-unread" : ""}" data-booking-id="${id}">
+                    <div class="cabinet-booking-top">
+                        <strong>${escapeHtml(b.clientName || "Клиент")}</strong>
+                        <span>${escapeHtml(formatBookingDate(b.bookingDate))}</span>
                     </div>
-                    <p class="cabinet-empty">Пока нет заявок. Когда клиент запишется, уведомление появится здесь.</p>
-                </section>`;
-        }
+                    <p>${escapeHtml(b.serviceName || "Услуга")}${b.servicePrice != null ? ` · ${Number(b.servicePrice)} ₽` : ""}</p>
+                    <p class="cabinet-booking-phone">${escapeHtml(b.clientPhone || "Телефон не указан")}</p>
+                    <span class="appointment-status visit-status-${statusClass}">${statusText}</span>
+                    ${completed ? `
+                        <div class="visit-comment">
+                            <strong>Комментарий для клиента</strong>
+                            <p>${escapeHtml(b.masterComment || "Комментарий не оставлен")}</p>
+                        </div>` : ""}
+                    ${active ? `
+                        <div class="cabinet-visit-actions">
+                            ${!b.masterRead ? `<button type="button" class="cabinet-add-btn" data-mark-read="${id}">Прочитано</button>` : ""}
+                            <label class="cabinet-complete-label">
+                                <input type="checkbox" data-complete-toggle="${id}" ${draft ? "checked" : ""}>
+                                Визит завершён
+                            </label>
+                        </div>
+                        <form class="cabinet-completion-form" data-complete-form="${id}" ${draft ? "" : "hidden"}>
+                            <label>Комментарий для клиента (необязательно)
+                                <textarea rows="3" maxlength="2000" placeholder="Например, рекомендации после процедуры">${escapeHtml(draft?.comment || "")}</textarea>
+                            </label>
+                            <p class="cabinet-completion-hint">Комментарий появится в личном кабинете клиента.</p>
+                            <button type="submit" class="cabinet-save">Завершить визит</button>
+                        </form>` : ""}
+                </article>`;
+        }).join("");
 
         return `
             <section class="cabinet-section" id="cabinet-bookings">
                 <div class="cabinet-section-head">
-                    <h2>Заявки на запись ${unread ? `<span class="cabinet-badge">${unread}</span>` : ""}</h2>
-                    ${unread ? '<button type="button" class="cabinet-link" id="bookings-mark-all">Отметить все прочитанными</button>' : ""}
+                    <h2>Записи клиентов ${unread ? `<span class="cabinet-badge">${unread}</span>` : ""}</h2>
+                    <div class="cabinet-head-actions">
+                        ${unread ? '<button type="button" class="cabinet-link" id="bookings-mark-all">Отметить все прочитанными</button>' : ""}
+                        <button type="button" class="cabinet-link" id="bookings-refresh" ${bookingsLoading || bookingBusy ? "disabled" : ""}>Обновить</button>
+                    </div>
                 </div>
-                <div class="cabinet-bookings">
-                    ${bookings.map(b => `
-                        <article class="cabinet-booking ${b.read ? "" : "is-unread"}" data-booking-id="${b.id}">
-                            <div class="cabinet-booking-top">
-                                <strong>${escapeHtml(b.clientName || "Клиент")}</strong>
-                                <span>${formatBookingDate(b.bookingDate)}</span>
-                            </div>
-                            <p>${escapeHtml(b.serviceName || "Услуга")}${b.servicePrice != null ? ` · ${b.servicePrice} ₽` : ""}</p>
-                            <p class="cabinet-booking-phone">${escapeHtml(b.clientPhone || "Телефон не указан")}</p>
-                            ${b.read ? "" : '<button type="button" class="cabinet-add-btn" data-mark-read="' + b.id + '">Прочитано</button>'}
-                        </article>
-                    `).join("")}
-                </div>
+                ${bookingsError ? '<p class="cabinet-status error" role="alert">' + escapeHtml(bookingsError) + '</p>' : ""}
+                ${bookingsLoading && !bookings.length ? '<p class="cabinet-empty">Загрузка записей...</p>'
+                    : cards ? '<div class="cabinet-bookings">' + cards + '</div>'
+                    : !bookingsError ? '<p class="cabinet-empty">Пока нет записей. Когда клиент запишется на вашу услугу, запись появится здесь.</p>' : ""}
+                ${bookingsError.includes("Войдите") ? '<p><a class="cabinet-link" href="auth.html?reauth=1&next=master_cabinet.html">Войти заново</a></p>' : ""}
             </section>`;
+    }
+
+    async function bookingRequest(url, options = {}) {
+        const res = await fetch(url, { cache: "no-store", credentials: "same-origin", ...options });
+        if (res.status === 401 || res.status === 403) {
+            bookings = [];
+            completionDrafts.clear();
+            throw new Error("Войдите заново в свой аккаунт мастера.");
+        }
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.message || "Не удалось выполнить запрос. Обновите список записей.");
+        }
+        return res.status === 204 ? null : await res.json();
+    }
+
+    function updateBookingSection() {
+        const section = document.getElementById("cabinet-bookings");
+        if (section) {
+            section.outerHTML = renderBookings();
+            bindBookingEvents();
+        }
+        const headerCount = document.getElementById("cabinet-unread-count");
+        if (headerCount) {
+            headerCount.hidden = !unreadCount();
+            headerCount.textContent = unreadCount();
+        }
+        const link = document.getElementById("cabinet-bookings-link");
+        if (link) link.textContent = unreadCount() ? `Записи (${unreadCount()})` : "Записи";
+    }
+
+    async function loadBookings() {
+        if (bookingBusy) return;
+        bookingBusy = true;
+        bookingsLoading = true;
+        bookingsError = "";
+        updateBookingSection();
+        try {
+            const data = await bookingRequest(`/api/bookings/master/${numericUserId}`);
+            bookings = Array.isArray(data) ? data : [];
+            for (const id of completionDrafts.keys()) {
+                if (!bookings.some(b => b.id === id && isActiveBooking(b))) completionDrafts.delete(id);
+            }
+        } catch (err) {
+            bookingsError = err.message || "Не удалось загрузить записи.";
+        } finally {
+            bookingBusy = false;
+            bookingsLoading = false;
+            updateBookingSection();
+            ClearBeautyAuth.updateHeader();
+        }
+    }
+
+    async function mutateBooking(url, options, onSuccess) {
+        if (bookingBusy) return;
+        bookingBusy = true;
+        bookingsError = "";
+        const section = document.getElementById("cabinet-bookings");
+        section?.querySelectorAll("button, input, textarea").forEach(el => el.disabled = true);
+        try {
+            const result = await bookingRequest(url, options);
+            onSuccess(result);
+        } catch (err) {
+            bookingsError = err.message || "Не удалось сохранить изменения.";
+        } finally {
+            bookingBusy = false;
+            updateBookingSection();
+            ClearBeautyAuth.updateHeader();
+        }
+    }
+
+    function bindBookingEvents() {
+        const section = document.getElementById("cabinet-bookings");
+        if (!section) return;
+        section.querySelector("#bookings-refresh")?.addEventListener("click", loadBookings);
+
+        section.querySelector("#bookings-mark-all")?.addEventListener("click", () => {
+            mutateBooking("/api/bookings/master/read-all", { method: "PATCH" }, () => {
+                bookings = bookings.map(b => isActiveBooking(b) ? { ...b, masterRead: true } : b);
+            });
+        });
+        section.querySelectorAll("[data-mark-read]").forEach(button => {
+            button.addEventListener("click", () => {
+                const id = Number(button.dataset.markRead);
+                mutateBooking(`/api/bookings/${id}/read`, { method: "PATCH" }, () => {
+                    bookings = bookings.map(b => b.id === id ? { ...b, masterRead: true } : b);
+                });
+            });
+        });
+        section.querySelectorAll("[data-complete-toggle]").forEach(checkbox => {
+            checkbox.addEventListener("change", () => {
+                const id = Number(checkbox.dataset.completeToggle);
+                const form = section.querySelector(`[data-complete-form="${id}"]`);
+                if (checkbox.checked) {
+                    completionDrafts.set(id, { comment: form.querySelector("textarea").value });
+                    form.hidden = false;
+                    form.querySelector("textarea").focus();
+                } else {
+                    completionDrafts.delete(id);
+                    form.hidden = true;
+                }
+            });
+        });
+        section.querySelectorAll("[data-complete-form]").forEach(form => {
+            const id = Number(form.dataset.completeForm);
+            const input = form.querySelector("textarea");
+            input.addEventListener("input", () => completionDrafts.set(id, { comment: input.value }));
+            form.addEventListener("submit", e => {
+                e.preventDefault();
+                if (!completionDrafts.has(id)) return;
+                mutateBooking(`/api/bookings/${id}/complete`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ comment: input.value.trim() })
+                }, result => {
+                    bookings = bookings.map(b => b.id === id ? result : b);
+                    completionDrafts.delete(id);
+                });
+            });
+        });
+        if (bookingBusy) section.querySelectorAll("button, input, textarea").forEach(el => el.disabled = true);
     }
 
     function renderServices() {
@@ -199,7 +360,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.message || `HTTP ${res.status}`);
+            throw new Error(res.status === 401 || res.status === 403 ? "Войдите заново в аккаунт мастера." : errData.message || `HTTP ${res.status}`);
         }
 
         const savedMaster = await res.json();
@@ -224,15 +385,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function render() {
-        const unread = ClearBeautyMasterData.getUnreadCount(numericUserId);
+        const unread = unreadCount();
         root.innerHTML = `
             <div class="cabinet-head">
                 <div>
-                    <h1>Кабинет мастера ${unread ? `<span class="cabinet-badge">${unread}</span>` : ""}</h1>
+                    <h1>Кабинет мастера <span class="cabinet-badge" id="cabinet-unread-count" ${unread ? "" : "hidden"}>${unread}</span></h1>
                     <p>Заполните профиль — эти данные увидят клиенты на странице мастера.</p>
                 </div>
                 <div class="cabinet-head-actions">
-                    <a class="cabinet-link" href="#cabinet-bookings">Заявки${unread ? ` (${unread})` : ""}</a>
+                    <a class="cabinet-link" id="cabinet-bookings-link" href="#cabinet-bookings">Записи${unread ? ` (${unread})` : ""}</a>
                     <a class="cabinet-link" href="master_profile.html" id="cabinet-preview">Публичный профиль</a>
                     <button type="button" class="cabinet-save" id="cabinet-save">Сохранить</button>
                 </div>
@@ -302,6 +463,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         `;
 
         bindEvents();
+        bindBookingEvents();
     }
 
     function bindEvents() {
@@ -392,23 +554,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             });
         });
 
-        const markAll = document.getElementById("bookings-mark-all");
-        if (markAll) {
-            markAll.addEventListener("click", function () {
-                ClearBeautyMasterData.markAllBookingsRead(numericUserId);
-                render();
-                if (window.ClearBeautyAuth) ClearBeautyAuth.updateHeader();
-            });
-        }
 
-        root.querySelectorAll("[data-mark-read]").forEach(btn => {
-            btn.addEventListener("click", function () {
-                ClearBeautyMasterData.markBookingRead(numericUserId, btn.getAttribute("data-mark-read"));
-                render();
-                if (window.ClearBeautyAuth) ClearBeautyAuth.updateHeader();
-            });
-        });
     }
 
     render();
+    window.addEventListener("focus", loadBookings);
+    await loadBookings();
 });

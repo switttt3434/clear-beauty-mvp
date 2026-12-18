@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", function () {
         location.href = defaultNext(user);
     }
 
-    if (ClearBeautyAuth.isLoggedIn()) {
+    if (ClearBeautyAuth.isLoggedIn() && params.get("reauth") !== "1") {
         const currentUser = ClearBeautyAuth.getCurrentUser();
         const target = ClearBeautyAuth.isAdmin(currentUser)
             ? "admin_beauty.html"
