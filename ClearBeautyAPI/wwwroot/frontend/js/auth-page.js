@@ -10,11 +10,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const registerForm = document.getElementById("register-form");
 
     function defaultNext(user) {
+        if (user && ClearBeautyAuth.isAdmin(user)) return "admin_beauty.html";
         if (user && ClearBeautyAuth.isMaster(user)) return "master_cabinet.html";
         return "profile_beauty.html";
     }
 
     function goAfterAuth(user) {
+        if (user && ClearBeautyAuth.isAdmin(user)) {
+            location.href = "admin_beauty.html";
+            return;
+        }
         if (requestedNext) {
             location.href = requestedNext;
             return;
@@ -22,8 +27,12 @@ document.addEventListener("DOMContentLoaded", function () {
         location.href = defaultNext(user);
     }
 
-    if (ClearBeautyAuth.isLoggedIn() && params.get("reauth") !== "1") {
-        location.replace(requestedNext || defaultNext(ClearBeautyAuth.getCurrentUser()));
+    if (ClearBeautyAuth.isLoggedIn()) {
+        const currentUser = ClearBeautyAuth.getCurrentUser();
+        const target = ClearBeautyAuth.isAdmin(currentUser)
+            ? "admin_beauty.html"
+            : (requestedNext || defaultNext(currentUser));
+        location.replace(target);
         return;
     }
 
