@@ -515,6 +515,66 @@ button.admin-btn-edit {
         color: #1f1d24 !important;
     }
 
+.admin-body .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.admin-body .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-body .header-auth-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-body .header-auth-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #1f1d24;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.admin-body .header-auth-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: #ece8f7;
+    color: #4b3f72;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-body .header-auth-logout {
+    background: #f3f2f6;
+    color: #3f3b47;
+    border: 1px solid #e3dfec;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+    .admin-body .header-auth-logout:hover {
+        background: #e7e4ee;
+        color: #1f1d24;
+    }
+
 @media (max-width: 850px) {
     .admin-layout-grid {
         grid-template-columns: 1fr;

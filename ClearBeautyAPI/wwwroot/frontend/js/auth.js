@@ -287,8 +287,11 @@ window.ClearBeautyAuth = (function () {
     }
 
     function authPageUrl(nextUrl) {
-        const next = nextUrl || "";
-        return next ? ("auth.html?next=" + encodeURIComponent(next)) : "auth.html";
+        const current = nextUrl || (location.pathname.split("/").pop() || "");
+        if (!current || current === "admin_beauty.html" || current === "auth.html") {
+            return "auth.html";
+        }
+        return "auth.html?next=" + encodeURIComponent(current);
     }
 
     function initials(user) {
@@ -310,25 +313,29 @@ window.ClearBeautyAuth = (function () {
         slot.setAttribute("data-auth-slot", "1");
 
         if (user) {
-            const home = isMaster(user) ? "master_cabinet.html" : "profile_beauty.html";
+            const isAdminUser = isAdmin(user);
+            const home = isAdminUser
+                ? "admin_beauty.html"
+                : (isMaster(user) ? "master_cabinet.html" : "profile_beauty.html");
             let unread = 0;
-            if (isMaster(user) && window.ClearBeautyMasterData) {
+            if (!isAdminUser && isMaster(user) && window.ClearBeautyMasterData) {
                 unread = ClearBeautyMasterData.getUnreadCount(user.id) || 0;
             }
             const badge = unread
                 ? '<span class="header-auth-badge">' + unread + "</span>"
                 : "";
-            const masterLink = isMaster(user)
+            const masterLink = (!isAdminUser && isMaster(user))
                 ? '<a class="header-auth-login" href="master_cabinet.html">Кабинет' + badge + "</a>"
                 : "";
             slot.innerHTML =
                 masterLink +
-                '<a class="header-auth-user" href="' + home + '" title="Профиль">' +
+                '<a class="header-auth-user" href="' + home + '" title="' + (isAdminUser ? "Админка" : "Профиль") + '">' +
                 '<span class="header-auth-avatar">' + initials(user) + "</span>" +
                 '<span class="header-auth-name">' + (user.firstName || "Профиль") + "</span>" +
                 "</a>" +
                 '<button type="button" class="header-auth-logout" data-auth-logout>Выйти</button>';
-        } else {
+        }
+        else {
             slot.innerHTML =
                 '<a class="header-auth-login" href="' + authPageUrl(location.pathname.split("/").pop()) + '">Войти</a>';
         }
@@ -337,14 +344,13 @@ window.ClearBeautyAuth = (function () {
 
         const logoutBtn = slot.querySelector("[data-auth-logout]");
         if (logoutBtn) {
-            logoutBtn.addEventListener("click", async function () {
-                logoutBtn.disabled = true;
-                try {
-                    await logout();
+            logoutBtn.addEventListener("click", function () {
+                logout();
+                const currentPage = location.pathname.split("/").pop() || "index.html";
+                if (currentPage === "admin_beauty.html" || currentPage === "master_cabinet.html") {
+                    location.href = "auth.html";
+                } else {
                     location.reload();
-                } catch (error) {
-                    alert(error.message);
-                    logoutBtn.disabled = false;
                 }
             });
         }
