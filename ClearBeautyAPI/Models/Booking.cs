@@ -14,7 +14,7 @@ namespace ClearBeautyAPI.Models
         public int ServiceId { get; set; }
 
         [Column("user_id")]
-        public long? UserId { get; set; }  
+        public int? UserId { get; set; }  
 
         [Column("client_name")]
         public string ClientName { get; set; }

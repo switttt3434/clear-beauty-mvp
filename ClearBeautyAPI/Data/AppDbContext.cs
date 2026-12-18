@@ -10,6 +10,8 @@ namespace ClearBeautyAPI.Data
         public DbSet<Master> Masters { get; set; }
         public DbSet<Service> Services { get; set; }
         public DbSet<Booking> Bookings { get; set; }
+        public DbSet<User> Users { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -40,6 +42,8 @@ namespace ClearBeautyAPI.Data
             modelBuilder.Entity<Booking>().Property(b => b.BookingDate).HasColumnName("booking_date");
             modelBuilder.Entity<Booking>().Property(b => b.Status).HasColumnName("status");
 
+            
+
             modelBuilder.Entity<Service>()
                 .HasOne(s => s.Master)
                 .WithMany(m => m.Services)
@@ -51,6 +55,25 @@ namespace ClearBeautyAPI.Data
                 .WithMany(s => s.Bookings)
                 .HasForeignKey(b => b.ServiceId)
                 .OnDelete(DeleteBehavior.Cascade);
+            
+            modelBuilder.Entity<User>().ToTable("users");
+modelBuilder.Entity<User>().Property(u => u.Id).HasColumnName("id");
+modelBuilder.Entity<User>().Property(u => u.Name).HasColumnName("name");
+modelBuilder.Entity<User>().Property(u => u.Email).HasColumnName("email");
+modelBuilder.Entity<User>().Property(u => u.PasswordHash).HasColumnName("password_hash");
+modelBuilder.Entity<User>().Property(u => u.Phone).HasColumnName("phone");
+modelBuilder.Entity<User>().Property(u => u.Role).HasColumnName("role");
+modelBuilder.Entity<User>().Property(u => u.CreatedAt).HasColumnName("created_at");
+
+modelBuilder.Entity<Booking>().Property(b => b.UserId).HasColumnName("user_id");
+
+modelBuilder.Entity<Booking>()
+    .HasOne<User>()
+    .WithMany(u => u.Bookings)
+    .HasForeignKey(b => b.UserId)
+    .HasConstraintName("fk_bookings_user")
+    .OnDelete(DeleteBehavior.Restrict);
+
         }
     }
 }

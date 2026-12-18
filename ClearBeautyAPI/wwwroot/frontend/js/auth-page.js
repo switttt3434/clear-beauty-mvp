@@ -41,22 +41,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (params.get("mode") === "register") switchTab("register");
 
-    loginForm.addEventListener("submit", function (e) {
+        loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         const data = new FormData(loginForm);
         try {
-            const user = ClearBeautyAuth.login(data.get("email"), data.get("password"));
+            const user = await ClearBeautyAuth.login(data.get("email"), data.get("password"));
             goAfterAuth(user);
         } catch (err) {
             showError(err.message || "Не удалось войти");
         }
     });
 
-    registerForm.addEventListener("submit", function (e) {
+    registerForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         const data = new FormData(registerForm);
         try {
-            const user = ClearBeautyAuth.register({
+            const user = await ClearBeautyAuth.register({
                 firstName: data.get("firstName"),
                 lastName: data.get("lastName"),
                 phone: data.get("phone"),
@@ -69,4 +69,5 @@ document.addEventListener("DOMContentLoaded", function () {
             showError(err.message || "Не удалось зарегистрироваться");
         }
     });
+
 });

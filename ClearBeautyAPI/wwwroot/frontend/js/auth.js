@@ -36,6 +36,27 @@ window.ClearBeautyAuth = (function () {
         return normalizeLogin(user.email) === key || normalizeLogin(user.login) === key;
     }
 
+    function splitFullName(fullName) {
+        const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+        return {
+            firstName: parts[0] || "",
+            lastName: parts.slice(1).join(" ")
+        };
+    }
+
+    function normalizeApiUser(apiUser, fallback = {}) {
+        const split = splitFullName(apiUser.name);
+        return {
+            id: apiUser.id,
+            email: normalizeLogin(apiUser.email || fallback.email || ""),
+            name: apiUser.name || [fallback.firstName, fallback.lastName].filter(Boolean).join(" "),
+            firstName: fallback.firstName || split.firstName,
+            lastName: fallback.lastName || split.lastName,
+            phone: apiUser.phone || fallback.phone || "",
+            role: apiUser.role || fallback.role || "client"
+        };
+    }
+
     function ensureAdminUser(users) {
         const list = Array.isArray(users) ? users.slice() : [];
         const index = list.findIndex(u =>
@@ -63,6 +84,16 @@ window.ClearBeautyAuth = (function () {
         writeJson(USERS_KEY, ensureAdminUser(users));
     }
 
+    function upsertLocalUser(user) {
+        const users = getUsers();
+        const idx = users.findIndex(u =>
+            String(u.id) === String(user.id) || userMatchesLogin(u, user.email)
+        );
+        if (idx >= 0) users[idx] = { ...users[idx], ...user };
+        else users.push(user);
+        saveUsers(users);
+    }
+
     function getSession() {
         return readJson(SESSION_KEY, null);
     }
@@ -75,9 +106,14 @@ window.ClearBeautyAuth = (function () {
     function getCurrentUser() {
         const session = getSession();
         if (!session) return null;
+        const users = getUsers();
+        if (session.userId != null) {
+            const byId = users.find(u => String(u.id) === String(session.userId));
+            if (byId) return byId;
+        }
         const key = normalizeLogin(session.email || session.login);
         if (!key) return null;
-        return getUsers().find(u => userMatchesLogin(u, key)) || null;
+        return users.find(u => userMatchesLogin(u, key)) || null;
     }
 
     function isLoggedIn() {
@@ -113,13 +149,12 @@ window.ClearBeautyAuth = (function () {
     }
 
     function updateCurrentUser(patch) {
-        const session = getSession();
-        if (!session) return null;
-        const key = normalizeLogin(session.email || session.login);
-        if (!key) return null;
+        const current = getCurrentUser();
+        if (!current) return null;
         const users = getUsers();
-        const index = users.findIndex(u => userMatchesLogin(u, key));
+        const index = users.findIndex(u => String(u.id) === String(current.id));
         if (index < 0) return null;
+
         if (users[index].role === "admin") {
             const safe = { ...patch };
             delete safe.role;
@@ -138,7 +173,7 @@ window.ClearBeautyAuth = (function () {
                 ...users[index],
                 ...patch,
                 email: users[index].email,
-                role: users[index].role || "user"
+                role: users[index].role || "client"
             };
         }
         saveUsers(users);
@@ -146,7 +181,7 @@ window.ClearBeautyAuth = (function () {
         return users[index];
     }
 
-    function register(data) {
+    async function register(data) {
         const email = normalizeLogin(data.email);
         const password = String(data.password || "");
         const firstName = String(data.firstName || "").trim();
@@ -163,37 +198,69 @@ window.ClearBeautyAuth = (function () {
             throw new Error("Пароль должен быть не короче 4 символов");
         }
 
-        const users = getUsers();
-        if (users.some(u => userMatchesLogin(u, email))) {
-            throw new Error("Пользователь с таким email уже зарегистрирован");
+        const fullName = [firstName, lastName].filter(Boolean).join(" ");
+        const role = data.asMaster ? "master" : "client";
+
+        const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: fullName,
+                email,
+                password,
+                phone,
+                role
+            })
+        });
+
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || "Не удалось зарегистрироваться");
         }
 
-        const role = data.asMaster ? "master" : "user";
-        const user = {
-            id: Date.now(),
-            email,
-            password,
-            firstName,
-            lastName,
-            phone,
-            role
-        };
-        users.push(user);
-        saveUsers(users);
+        const apiUser = await res.json();
+        const user = normalizeApiUser(apiUser, { firstName, lastName, phone, email, role });
+
+        upsertLocalUser(user);
         setSession({ userId: user.id, email: user.email, role: user.role });
         syncProfile(user);
         ensureMasterProfile(user);
         return user;
     }
 
-    function login(loginOrEmail, password) {
+    async function login(loginOrEmail, password) {
         const normalized = normalizeLogin(loginOrEmail);
         const pass = String(password || "");
-        const user = getUsers().find(u =>
-            userMatchesLogin(u, normalized) && String(u.password || "") === pass
-        );
-        if (!user) throw new Error("Неверный логин или пароль");
-        setSession({ userId: user.id, email: user.email || user.login, role: user.role || "user" });
+
+        if (normalized === "admin") {
+            const adminUser = getUsers().find(u =>
+                userMatchesLogin(u, normalized) && String(u.password || "") === pass
+            );
+            if (!adminUser) throw new Error("Неверный логин или пароль");
+            setSession({ userId: adminUser.id, email: adminUser.email, role: "admin" });
+            syncProfile(adminUser);
+            return adminUser;
+        }
+
+        const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: normalized,
+                password: pass
+            })
+        });
+
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || "Неверный логин или пароль");
+        }
+
+        const apiUser = await res.json();
+        const user = normalizeApiUser(apiUser, { email: normalized });
+
+        upsertLocalUser(user);
+        setSession({ userId: user.id, email: user.email, role: user.role });
         syncProfile(user);
         ensureMasterProfile(user);
         return user;

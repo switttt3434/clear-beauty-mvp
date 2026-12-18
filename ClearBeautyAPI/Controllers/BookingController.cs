@@ -35,6 +35,19 @@ if (booking.BookingDate.Kind == DateTimeKind.Unspecified)
         booking.BookingDate = DateTime.SpecifyKind(booking.BookingDate, DateTimeKind.Utc);
     }
     
+    var serviceExists = await _context.Services.AnyAsync(s => s.Id == booking.ServiceId);
+if (!serviceExists)
+    return BadRequest($"Услуга с ID {booking.ServiceId} не найдена.");
+
+if (!booking.UserId.HasValue)
+    return BadRequest("Не передан userId.");
+
+var userIdInt = (int)booking.UserId.Value;
+var userExists = await _context.Users.AnyAsync(u => u.Id == booking.UserId.Value);
+
+if (!userExists)
+    return BadRequest($"Пользователь с ID {userIdInt} не найден в таблице users.");
+
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
@@ -64,7 +77,7 @@ if (booking.BookingDate.Kind == DateTimeKind.Unspecified)
 
         // GET: api/Bookings/user/1234567890
         [HttpGet("user/{userId}")]
-        public async Task<ActionResult<IEnumerable<Booking>>> GetUserBookings(long userId)
+        public async Task<ActionResult<IEnumerable<Booking>>> GetUserBookings(int userId)
         {
             var bookings = await _context.Bookings
                 .Include(b => b.Service)
