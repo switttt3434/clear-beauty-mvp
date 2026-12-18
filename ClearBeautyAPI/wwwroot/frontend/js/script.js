@@ -318,7 +318,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     function mergeLocalMasters(apiMasters, adminMetaMap = getAdminMetaMap()) {
         const list = Array.isArray(apiMasters) ? apiMasters.slice() : [];
         if (!window.ClearBeautyMasterData) return list;
+        // Синхронизированная карточка уже получена из Neon: не показываем её
+        // второй раз с local-id, иначе запись может попасть не в ту услугу.
         const localMasters = ClearBeautyMasterData.listLocalMasters()
+            .filter(p => !list.some(m => (p.dbId != null && String(m.id) === String(p.dbId))
+                || (m.userId != null && String(m.userId) === String(p.userId))))
             .map(p => enrichMaster(ClearBeautyMasterData.toCatalogItem(p), adminMetaMap));
         const existing = new Set(list.map(m => String(m.id)));
         localMasters.forEach(m => {

@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using ClearBeautyAPI.Data;
@@ -274,16 +276,20 @@ namespace ClearBeautyAPI.Controllers
             return Ok(master);
         }
 
+        [Authorize(Roles = "master")]
         [HttpPost("sync")]
         public async Task<IActionResult> SyncMaster([FromBody] SyncMasterRequest req)
         {
-            if (req.UserId <= 0)
-                return BadRequest(new { message = "Некорректный userId" });
+            // Карточку и услуги может сохранять только владелец мастер-аккаунта.
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Unauthorized();
+            if (req.UserId != userId)
+                return Forbid();
 
             if (string.IsNullOrWhiteSpace(req.Name))
                 return BadRequest(new { message = "Укажите имя мастера" });
 
-            var userExists = await _context.Users.AnyAsync(u => u.Id == req.UserId);
+            var userExists = await _context.Users.AnyAsync(u => u.Id == userId && u.Role == "master");
             if (!userExists)
                 return BadRequest(new { message = "Пользователь не найден в БД" });
 

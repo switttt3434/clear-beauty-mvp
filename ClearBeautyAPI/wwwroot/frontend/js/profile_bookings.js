@@ -7,150 +7,66 @@ function escapeHtmlBooking(value) {
         .replace(/'/g, "&#39;");
 }
 
-async function buildServiceLookup() {
-    const map = new Map();
-
-    const addMasters = (masters) => {
-        if (!Array.isArray(masters)) return;
-        for (const m of masters) {
-            const masterName = m.name ?? m.Name ?? "Мастер";
-            const salonName = m.salon ?? m.Salon ?? m.district ?? m.District ?? "";
-            const services = m.services ?? m.Services ?? [];
-            for (const s of services) {
-                const sid = Number(s.id ?? s.Id);
-                if (!Number.isNaN(sid)) {
-                    map.set(sid, {
-                        serviceName: s.name ?? s.Name ?? s.title ?? s.Title ?? "Услуга",
-                        masterName,
-                        salonName
-                    });
-                }
-            }
-        }
-    };
-
-    if (window.ClearBeautyMasters?.getAll) {
-        addMasters(window.ClearBeautyMasters.getAll());
-    } else if (Array.isArray(window.mastersData)) {
-        addMasters(window.mastersData);
-    }
-
-    if (map.size === 0) {
-        try {
-            const res = await fetch("/api/masters");
-            if (res.ok) addMasters(await res.json());
-        } catch (_) {}
-    }
-
-    return map;
-}
-
 document.addEventListener("DOMContentLoaded", async function () {
     const container = document.getElementById("nearest-booking-container");
     if (!container) return;
-
     const user = window.ClearBeautyAuth ? ClearBeautyAuth.getCurrentUser() : null;
-    if (!user) {
-        container.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">Войдите, чтобы увидеть свои записи</p>';
+    const userId = Number(user?.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+        container.innerHTML = '<p class="bookings-empty">Войдите, чтобы увидеть свои записи</p>';
         return;
     }
 
-    const numericUserId = Number(user.id);
-    if (!Number.isInteger(numericUserId) || numericUserId <= 0) {
-        container.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">Для этого аккаунта записи из БД не загружаются</p>';
-        return;
-    }
-
-    try {
-        const [response, lookup] = await Promise.all([
-            fetch(`/api/bookings/user/${numericUserId}`),
-            buildServiceLookup()
-        ]);
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const payload = await response.json();
-        const bookings = Array.isArray(payload) ? payload : [];
-
-        if (!bookings.length) {
-            container.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">У вас пока нет записей. <a href="index.html" style="color:#71569f;">Выбрать мастера →</a></p>';
-            return;
-        }
-
-        const activeBookings = bookings.filter(b => String(b.status ?? b.Status ?? "").toLowerCase() !== "cancelled");
-        const pool = activeBookings.length ? activeBookings : bookings;
-
-        const sorted = pool
-            .slice()
-            .sort((a, b) => new Date(a.bookingDate ?? a.BookingDate) - new Date(b.bookingDate ?? b.BookingDate));
-
-        const now = Date.now() - 60 * 60 * 1000;
-        const upcoming = sorted.find(b => {
-            const ts = new Date(b.bookingDate ?? b.BookingDate).getTime();
-            return !Number.isNaN(ts) && ts >= now;
-        }) || sorted[0];
-
-        const rawDate = upcoming.bookingDate ?? upcoming.BookingDate;
-        const date = new Date(rawDate);
-        const hasValidDate = !Number.isNaN(date.getTime());
-
-        const monthShort = hasValidDate
-            ? date.toLocaleDateString("ru-RU", { month: "short" }).toUpperCase().replace(".", "")
-            : "—";
-        const dayNum = hasValidDate ? date.getDate() : "—";
-        const dateStr = hasValidDate
-            ? date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })
-            : String(rawDate || "");
-        const timeStr = hasValidDate
-            ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
-            : "";
-
-        const serviceId = Number(upcoming.serviceId ?? upcoming.ServiceId);
-        const info = lookup.get(serviceId) || {};
-
-        const service = upcoming.service ?? upcoming.Service ?? {};
-        const master = service.master ?? service.Master ?? {};
-
-        const serviceName = info.serviceName || service.name || service.Name || `Услуга #${serviceId || "?"}`;
-        const masterName = info.masterName || master.name || master.Name || "Мастер";
-        const salonName = info.salonName || master.salon || master.district || "";
-        const clientPhone = upcoming.clientPhone ?? upcoming.ClientPhone ?? "не указан";
-        const bookingId = upcoming.id ?? upcoming.Id ?? "";
-        const status = String(upcoming.status ?? upcoming.Status ?? "").toLowerCase();
-
-        const statusText = status === "confirmed" ? "Запись подтверждена"
-            : status === "cancelled" ? "Отменена"
-            : "Запись подтверждена";
-
-        container.innerHTML = `
-            <div class="appointment-card">
-                <div class="appointment-date">
-                    <span>${escapeHtmlBooking(monthShort)}</span>
-                    <strong>${escapeHtmlBooking(dayNum)}</strong>
-                </div>
+    function renderCard(b) {
+        const date = new Date(b.bookingDate);
+        const valid = !Number.isNaN(date.getTime());
+        const month = valid ? date.toLocaleDateString("ru-RU", { month: "short" }).toUpperCase().replace(".", "") : "—";
+        const day = valid ? date.getDate() : "—";
+        const dateTime = valid ? date.toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+        const completed = b.status === "completed";
+        const status = completed ? "completed" : "confirmed";
+        const statusText = completed ? "✓ Визит завершён" : "Запись подтверждена";
+        return `
+            <div class="appointment-card booking-history-card">
+                <div class="appointment-date"><span>${escapeHtmlBooking(month)}</span><strong>${day}</strong></div>
                 <div class="appointment-info">
-                    <h4>${escapeHtmlBooking(serviceName)}</h4>
-                    <p>${escapeHtmlBooking(masterName)}${salonName ? " · " + escapeHtmlBooking(salonName) : ""}</p>
-                    <p>${escapeHtmlBooking(dateStr)}${timeStr ? " · " + escapeHtmlBooking(timeStr) : ""}</p>
-                    <span class="appointment-status">${escapeHtmlBooking(statusText)}</span>
+                    <h4>${escapeHtmlBooking(b.serviceName || `Услуга #${b.serviceId}`)}</h4>
+                    <p>${escapeHtmlBooking(b.masterName || "Мастер")}${b.salonName ? " · " + escapeHtmlBooking(b.salonName) : ""}</p>
+                    <p>${escapeHtmlBooking(dateTime)}</p>
+                    <span class="appointment-status visit-status-${status}">${statusText}</span>
+                    ${completed && b.masterComment ? `<div class="visit-comment"><strong>Комментарий от мастера</strong><p>${escapeHtmlBooking(b.masterComment)}</p></div>` : ""}
+                    <div class="booking-history-actions"><a class="appointment-more" href="bookings_beauty.html">Подробнее</a></div>
                 </div>
-                <button type="button" class="appointment-more">Подробнее</button>
-            </div>
-        `;
-
-        const detailsBtn = container.querySelector(".appointment-more");
-        if (detailsBtn) {
-            detailsBtn.addEventListener("click", function () {
-                alert(
-                    `Запись №${bookingId}\n` +
-                    `Услуга: ${serviceName}\n` +
-                    `Мастер: ${masterName}\n` +
-                    `Телефон: ${clientPhone}`
-                );
-            });
-        }
-    } catch (err) {
-        console.error("Ошибка загрузки ближайшей записи:", err);
-        container.innerHTML = '<p style="color:#c0392b;text-align:center;padding:20px;">Не удалось загрузить записи</p>';
+            </div>`;
     }
+
+    async function loadBookings() {
+        try {
+            const res = await fetch(`/api/bookings/user/${userId}`, { cache: "no-store", credentials: "same-origin" });
+            if (res.status === 401 || res.status === 403) {
+                container.innerHTML = '<p class="bookings-empty">Сессия закончилась. <a class="text-link" href="auth.html?reauth=1&next=profile_beauty.html">Войдите заново →</a></p>';
+                return;
+            }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const payload = await res.json();
+            const bookings = Array.isArray(payload) ? payload : [];
+            const active = bookings.filter(b => b.status !== "cancelled" && b.status !== "completed")
+                .sort((a, b) => new Date(a.bookingDate) - new Date(b.bookingDate));
+            const upcoming = active.find(b => new Date(b.bookingDate).getTime() >= Date.now() - 3600000);
+            const recent = bookings.filter(b => b.status === "completed")
+                .sort((a, b) => new Date(b.completedAt || b.bookingDate) - new Date(a.completedAt || a.bookingDate))[0];
+            const other = !upcoming && active.length ? active[active.length - 1] : null;
+            container.innerHTML = [
+                upcoming ? '<h4 class="booking-preview-title">Ближайшая запись</h4>' + renderCard(upcoming) : "",
+                other ? '<h4 class="booking-preview-title">Последняя незавершённая запись</h4>' + renderCard(other) : "",
+                recent ? '<h4 class="booking-preview-title">Последний завершённый визит</h4>' + renderCard(recent) : ""
+            ].join("") || '<p class="bookings-empty">Нет предстоящих или завершённых визитов. <a class="text-link" href="bookings_beauty.html">Все записи →</a></p>';
+        } catch (err) {
+            console.error("Ошибка загрузки записей:", err);
+            container.innerHTML = '<p class="bookings-empty">Не удалось загрузить записи. <button type="button" class="appointment-more" id="retry-profile-bookings">Повторить</button></p>';
+            document.getElementById("retry-profile-bookings")?.addEventListener("click", loadBookings);
+        }
+    }
+    window.addEventListener("focus", loadBookings);
+    await loadBookings();
 });

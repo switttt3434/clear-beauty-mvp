@@ -7,52 +7,12 @@ function escapeHtmlBookingsPage(value) {
         .replace(/'/g, "&#39;");
 }
 
-async function buildBookingsLookup() {
-    const map = new Map();
-
-    const addMasters = (masters) => {
-        if (!Array.isArray(masters)) return;
-        for (const m of masters) {
-            const masterId = m.id ?? m.Id ?? null;
-            const masterName = m.name ?? m.Name ?? "Мастер";
-            const salonName = m.salon ?? m.Salon ?? m.district ?? m.District ?? "";
-            const services = m.services ?? m.Services ?? [];
-            for (const s of services) {
-                const sid = Number(s.id ?? s.Id);
-                if (!Number.isNaN(sid)) {
-                    map.set(sid, {
-                        serviceName: s.name ?? s.Name ?? s.title ?? s.Title ?? "Услуга",
-                        price: s.price ?? s.Price ?? null,
-                        masterId,
-                        masterName,
-                        salonName
-                    });
-                }
-            }
-        }
-    };
-
-    if (window.ClearBeautyMasters?.getAll) {
-        addMasters(window.ClearBeautyMasters.getAll());
-    } else if (Array.isArray(window.mastersData)) {
-        addMasters(window.mastersData);
-    }
-
-    if (map.size === 0) {
-        try {
-            const res = await fetch("/api/masters");
-            if (res.ok) addMasters(await res.json());
-        } catch (_) {}
-    }
-
-    return map;
-}
-
 function getStatusMeta(statusRaw) {
     const s = String(statusRaw ?? "").toLowerCase();
+    if (s === "completed") return { key: "completed", text: "✓ Визит завершён" };
     if (s === "confirmed") return { key: "confirmed", text: "Запись подтверждена" };
     if (s === "cancelled") return { key: "cancelled", text: "Отменена" };
-    return { key: "new", text: "Запись подтверждена" };
+    return { key: "confirmed", text: "Запись подтверждена" };
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -63,13 +23,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (!guestBox || !contentBox || !listEl) return;
 
     const user = window.ClearBeautyAuth ? ClearBeautyAuth.getCurrentUser() : null;
-    if (!user) {
-        guestBox.hidden = false;
-        contentBox.hidden = true;
-        return;
-    }
-
-    const numericUserId = Number(user.id);
+    const numericUserId = Number(user?.id);
     if (!Number.isInteger(numericUserId) || numericUserId <= 0) {
         guestBox.hidden = false;
         contentBox.hidden = true;
@@ -78,146 +32,125 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     guestBox.hidden = true;
     contentBox.hidden = false;
-
     let allBookings = [];
-    let lookup = new Map();
     let activeFilter = "all";
 
-    const render = () => {
+    function render() {
         const now = Date.now() - 60 * 60 * 1000;
-        const filtered = allBookings.filter((b) => {
-            const statusKey = getStatusMeta(b.status ?? b.Status).key;
-            const ts = new Date(b.bookingDate ?? b.BookingDate).getTime();
-            if (activeFilter === "cancelled") return statusKey === "cancelled";
-            if (activeFilter === "upcoming") return statusKey !== "cancelled" && (Number.isNaN(ts) || ts >= now);
+        const filtered = allBookings.filter(b => {
+            const status = getStatusMeta(b.status).key;
+            if (activeFilter === "cancelled" || activeFilter === "completed")
+                return status === activeFilter;
+            if (activeFilter === "upcoming") {
+                return status !== "cancelled" && status !== "completed"
+                    && new Date(b.bookingDate).getTime() >= now;
+            }
             return true;
+        });
+        filtersEl?.querySelectorAll("[data-filter]").forEach(btn => {
+            btn.setAttribute("aria-pressed", String(btn.dataset.filter === activeFilter));
         });
 
         if (!filtered.length) {
-            listEl.innerHTML = '<p style="color:#888;padding:20px;grid-column:1/-1;">Записей в этой категории пока нет. <a href="index.html" style="color:#71569f;">Выбрать мастера →</a></p>';
+            listEl.innerHTML = '<p class="bookings-empty">Записей в этой категории пока нет. <a href="index.html" class="text-link">Выбрать мастера →</a></p>';
             return;
         }
-
-        listEl.innerHTML = filtered.map((b) => {
-            const rawDate = b.bookingDate ?? b.BookingDate;
-            const date = new Date(rawDate);
+        listEl.innerHTML = filtered.map(b => {
+            const date = new Date(b.bookingDate);
             const valid = !Number.isNaN(date.getTime());
-
-            const monthShort = valid
-                ? date.toLocaleDateString("ru-RU", { month: "short" }).toUpperCase().replace(".", "")
-                : "—";
-            const dayNum = valid ? date.getDate() : "—";
-            const dateStr = valid ? date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : String(rawDate || "");
-            const timeStr = valid ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
-
-            const sid = Number(b.serviceId ?? b.ServiceId);
-            const info = lookup.get(sid) || {};
-            const serviceName = info.serviceName || `Услуга #${sid || "?"}`;
-            const masterName = info.masterName || "Мастер";
-            const salonName = info.salonName || "";
-            const statusMeta = getStatusMeta(b.status ?? b.Status);
-            const bookingId = b.id ?? b.Id ?? "";
-            const priceText = info.price ? ` · ${info.price} ₽` : "";
-            const reviewHref = info.masterId
-                ? `master_profile.html?id=${encodeURIComponent(info.masterId)}#reviews`
-                : "index.html";
-
-            const cancelBtnHtml = statusMeta.key !== "cancelled"
-                ? `<button type="button" class="appointment-cancel" data-cancel="${escapeHtmlBookingsPage(bookingId)}" style="background:#fff0f3;color:#b42348;border:1px solid #f5c2cf;border-radius:8px;padding:6px 12px;cursor:pointer;">Отменить</button>`
-                : "";
-
+            const month = valid ? date.toLocaleDateString("ru-RU", { month: "short" }).toUpperCase().replace(".", "") : "—";
+            const day = valid ? date.getDate() : "—";
+            const dateTime = valid ? date.toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+            const status = getStatusMeta(b.status);
+            const id = Number(b.id);
+            const reviewHref = b.masterId ? `master_profile.html?id=${encodeURIComponent(b.masterId)}#reviews` : "";
+            const name = b.serviceName || `Услуга #${b.serviceId}`;
+            const price = b.servicePrice != null ? ` · ${b.servicePrice} ₽` : "";
+            const details = !!b.masterComment;
             return `
-                <article class="appointment-card" data-booking-id="${escapeHtmlBookingsPage(bookingId)}">
-                    <div class="appointment-date">
-                        <span>${escapeHtmlBookingsPage(monthShort)}</span>
-                        <strong>${escapeHtmlBookingsPage(dayNum)}</strong>
-                    </div>
+                <article class="appointment-card booking-history-card" data-booking-id="${id}">
+                    <div class="appointment-date"><span>${escapeHtmlBookingsPage(month)}</span><strong>${day}</strong></div>
                     <div class="appointment-info">
-                        <h4>${escapeHtmlBookingsPage(serviceName)}</h4>
-                        <p>${escapeHtmlBookingsPage(masterName)}${salonName ? " · " + escapeHtmlBookingsPage(salonName) : ""}${escapeHtmlBookingsPage(priceText)}</p>
-                        <p>${escapeHtmlBookingsPage(dateStr)}${timeStr ? " · " + escapeHtmlBookingsPage(timeStr) : ""}</p>
-                        <span class="appointment-status">${escapeHtmlBookingsPage(statusMeta.text)}</span>
-                        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <a class="appointment-review-btn" href="${escapeHtmlBookingsPage(reviewHref)}">Оставить отзыв</a>
-                            <button type="button" class="appointment-more" data-details="${escapeHtmlBookingsPage(bookingId)}">Подробнее</button>
-                            ${cancelBtnHtml}
+                        <h4>${escapeHtmlBookingsPage(name)}</h4>
+                        <p>${escapeHtmlBookingsPage(b.masterName || "Мастер")}${b.salonName ? " · " + escapeHtmlBookingsPage(b.salonName) : ""}${escapeHtmlBookingsPage(price)}</p>
+                        <p>${escapeHtmlBookingsPage(dateTime)}</p>
+                        <span class="appointment-status visit-status-${status.key}">${status.text}</span>
+                        ${status.key === "completed" && details ? `
+                            <div class="visit-comment">
+                                <strong>Комментарий от мастера</strong>
+                                <p>${escapeHtmlBookingsPage(b.masterComment)}</p>
+                            </div>` : ""}
+                        <div class="booking-history-actions">
+                            ${reviewHref && status.key !== "cancelled"
+                                ? `<a class="appointment-review-btn" href="${escapeHtmlBookingsPage(reviewHref)}">Оставить отзыв</a>` : ""}
+                            <button type="button" class="appointment-more" data-details="${id}">Подробнее</button>
+                            ${status.key !== "cancelled" && status.key !== "completed"
+                                ? `<button type="button" class="appointment-cancel" data-cancel="${id}">Отменить</button>`
+                                : ""}
                         </div>
                     </div>
-                </article>
-            `;
+                </article>`;
         }).join("");
 
-        listEl.querySelectorAll(".appointment-more").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                const id = btn.getAttribute("data-details");
-                const item = allBookings.find((x) => String(x.id ?? x.Id) === String(id));
-                if (!item) return;
-                const sid = Number(item.serviceId ?? item.ServiceId);
-                const info = lookup.get(sid) || {};
-                alert(
-                    `Запись №${item.id ?? item.Id}\n` +
-                    `Услуга: ${info.serviceName || "Услуга"}\n` +
-                    `Мастер: ${info.masterName || "Мастер"}\n` +
-                    `Телефон: ${item.clientPhone ?? item.ClientPhone ?? "не указан"}`
-                );
-            });
-        });
+        listEl.querySelectorAll("[data-details]").forEach(btn => btn.addEventListener("click", () => {
+            const b = allBookings.find(item => item.id === Number(btn.dataset.details));
+            if (!b) return;
+            alert(`Запись №${b.id}\nУслуга: ${b.serviceName || "Услуга"}\nМастер: ${b.masterName || "Мастер"}\nТелефон: ${b.clientPhone || "не указан"}\nСтатус: ${getStatusMeta(b.status).text}`
+                + (b.status === "completed" && b.masterComment ? "\nКомментарий от мастера: " + b.masterComment : ""));
+        }));
 
-        listEl.querySelectorAll(".appointment-cancel").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-                const id = btn.getAttribute("data-cancel");
-                if (!id) return;
-
-                if (!confirm("Отменить эту запись?")) return;
-
-                btn.disabled = true;
-                try {
-                    const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/cancel`, {
-                        method: "PATCH"
-                    });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                    const target = allBookings.find((x) => String(x.id ?? x.Id) === String(id));
-                    if (target) {
-                        target.status = "cancelled";
-                        target.Status = "cancelled";
+        listEl.querySelectorAll("[data-cancel]").forEach(btn => btn.addEventListener("click", async () => {
+            const id = Number(btn.dataset.cancel);
+            if (!confirm("Отменить эту запись?")) return;
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/bookings/${id}/cancel`, { method: "PATCH", credentials: "same-origin" });
+                if (!res.ok) {
+                    if (res.status === 401 || res.status === 403) {
+                        showLogin();
+                        return;
                     }
-
-                    render();
-                } catch (err) {
-                    console.error("Ошибка отмены записи:", err);
-                    alert("Не удалось отменить запись");
-                    btn.disabled = false;
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.message || "Не удалось отменить запись.");
+                    await loadBookings();
+                    return;
                 }
-            });
-        });
-    };
-
-    if (filtersEl) {
-        filtersEl.querySelectorAll("button[data-filter]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                activeFilter = btn.getAttribute("data-filter") || "all";
+                const updated = await res.json();
+                allBookings = allBookings.map(b => b.id === id ? updated : b);
                 render();
-            });
-        });
+            } catch (err) {
+                alert("Не удалось отменить запись. Попробуйте ещё раз.");
+                btn.disabled = false;
+            }
+        }));
     }
 
-    try {
-        const [res, builtLookup] = await Promise.all([
-            fetch(`/api/bookings/user/${numericUserId}`),
-            buildBookingsLookup()
-        ]);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    function showLogin() {
+        allBookings = [];
+        listEl.innerHTML = '<p class="bookings-empty">Сессия закончилась. <a class="text-link" href="auth.html?reauth=1&next=bookings_beauty.html">Войдите заново →</a></p>';
+    }
 
-        lookup = builtLookup;
-        const payload = await res.json();
-        allBookings = (Array.isArray(payload) ? payload : [])
-            .slice()
-            .sort((a, b) => new Date(b.bookingDate ?? b.BookingDate) - new Date(a.bookingDate ?? a.BookingDate));
+    async function loadBookings() {
+        try {
+            const res = await fetch(`/api/bookings/user/${numericUserId}`, { cache: "no-store", credentials: "same-origin" });
+            if (res.status === 401 || res.status === 403) return showLogin();
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const payload = await res.json();
+            allBookings = (Array.isArray(payload) ? payload : []).slice()
+                .sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate));
+            render();
+        } catch (err) {
+            console.error("Ошибка загрузки записей:", err);
+            listEl.innerHTML = '<p class="bookings-empty">Не удалось загрузить записи. <button type="button" class="appointment-more" id="retry-bookings">Повторить</button></p>';
+            document.getElementById("retry-bookings")?.addEventListener("click", loadBookings);
+        }
+    }
 
+    filtersEl?.querySelectorAll("[data-filter]").forEach(btn => btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter || "all";
         render();
-    } catch (err) {
-        console.error("Ошибка загрузки записей:", err);
-        listEl.innerHTML = '<p style="color:#c0392b;padding:20px;">Не удалось загрузить записи</p>';
-    }
+    }));
+    // При переходе обратно на вкладку клиента получаем актуальный статус визита.
+    window.addEventListener("focus", loadBookings);
+    await loadBookings();
 });

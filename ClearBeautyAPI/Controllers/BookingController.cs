@@ -1,108 +1,196 @@
-﻿using ClearBeautyAPI.Data;
+using ClearBeautyAPI.Data;
 using ClearBeautyAPI.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.Security.Claims;
+using System.Linq.Expressions;
 
 namespace ClearBeautyAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class BookingsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        public BookingsController(AppDbContext context) => _context = context;
 
-        public BookingsController(AppDbContext context)
-        {
-            _context = context;
-        }
+        private int CurrentUserId =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
-        // POST: api/Bookings
+        public record CreateBookingRequest(int ServiceId, int? UserId, string ClientName,
+            string ClientPhone, DateTime BookingDate);
+        public record CompleteBookingRequest(string? Comment);
+
+        // Только необходимые сведения о визите, без вложенных аккаунтов и чужих данных.
+        public record BookingView(int Id, int ServiceId, int? UserId, string ClientName,
+            string ClientPhone, DateTime BookingDate, string Status, string? MasterComment,
+            DateTime? CompletedAt, bool MasterRead, int? MasterId, string? MasterName,
+            string? ServiceName, int? ServicePrice, string? SalonName);
+
+        private static readonly Expression<Func<Booking, BookingView>> View = b =>
+            new BookingView(b.Id, b.ServiceId, b.UserId, b.ClientName, b.ClientPhone,
+                b.BookingDate, b.Status, b.MasterComment, b.CompletedAt, b.MasterRead,
+                b.Service == null ? null : b.Service.MasterId,
+                b.Service == null || b.Service.Master == null ? null : b.Service.Master.Name,
+                b.Service == null ? null : b.Service.Name,
+                b.Service == null ? null : b.Service.Price,
+                b.Service == null || b.Service.Master == null ? null : b.Service.Master.District);
+
+        // Владелец записи получает только свои визиты.
+        private IQueryable<Booking> ClientBookings(int userId) =>
+            _context.Bookings.Where(b => b.UserId == userId);
+
+        // Мастер получает только записи на услуги своей карточки (masters.user_id).
+        private IQueryable<Booking> MasterBookings(int userId) =>
+            _context.Bookings.Where(b => _context.Services.Any(s => s.Id == b.ServiceId
+                && _context.Masters.Any(m => m.Id == s.MasterId && m.UserId == userId)));
+
+        private static IQueryable<Booking> Active(IQueryable<Booking> query) =>
+            query.Where(b => b.Status != "cancelled" && b.Status != "completed");
+
         [HttpPost]
-        public async Task<ActionResult<Booking>> CreateBooking(Booking booking)
+        public async Task<ActionResult<BookingView>> CreateBooking(CreateBookingRequest req)
         {
-            if (booking == null)
-                return BadRequest("Данные не получены");
+            var userId = CurrentUserId;
+            if (userId <= 0) return Unauthorized();
+            if (req.UserId.HasValue && req.UserId.Value != userId) return Forbid();
+            if (!await _context.Users.AnyAsync(u => u.Id == userId)) return Unauthorized();
+            if (!await _context.Services.AnyAsync(s => s.Id == req.ServiceId))
+                return BadRequest("Услуга не найдена.");
+            if (string.IsNullOrWhiteSpace(req.ClientName) || string.IsNullOrWhiteSpace(req.ClientPhone)
+                || req.BookingDate == default)
+                return BadRequest("Укажите имя, телефон, дату и время.");
 
-            booking.Status = "new";
-            // НЕ перезаписываем BookingDate — берём ту, что прислал клиент
-
-if (booking.BookingDate.Kind == DateTimeKind.Unspecified)
-    {
-        booking.BookingDate = DateTime.SpecifyKind(booking.BookingDate, DateTimeKind.Utc);
-    }
-    
-    var serviceExists = await _context.Services.AnyAsync(s => s.Id == booking.ServiceId);
-if (!serviceExists)
-    return BadRequest($"Услуга с ID {booking.ServiceId} не найдена.");
-
-if (!booking.UserId.HasValue)
-    return BadRequest("Не передан userId.");
-
-var userIdInt = (int)booking.UserId.Value;
-var userExists = await _context.Users.AnyAsync(u => u.Id == booking.UserId.Value);
-
-if (!userExists)
-    return BadRequest($"Пользователь с ID {userIdInt} не найден в таблице users.");
-
+            var booking = new Booking
+            {
+                ServiceId = req.ServiceId,
+                UserId = userId,
+                ClientName = req.ClientName.Trim(),
+                ClientPhone = req.ClientPhone.Trim(),
+                BookingDate = req.BookingDate.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(req.BookingDate, DateTimeKind.Utc)
+                    : req.BookingDate.ToUniversalTime(),
+                Status = "new",
+                MasterRead = false
+            };
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
-            // Возвращаем запись вместе с услугой и мастером
-            var result = await _context.Bookings
-                .Include(b => b.Service)
-                    .ThenInclude(s => s.Master)
-                .FirstAsync(b => b.Id == booking.Id);
-
+            var result = await ClientBookings(userId).AsNoTracking()
+                .Where(b => b.Id == booking.Id).Select(View).SingleAsync();
             return CreatedAtAction(nameof(GetBooking), new { id = result.Id }, result);
         }
 
-        // GET: api/Bookings/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Booking>> GetBooking(int id)
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<BookingView>> GetBooking(int id)
         {
-            var booking = await _context.Bookings
-                .Include(b => b.Service)
-                    .ThenInclude(s => s.Master)
-                .FirstOrDefaultAsync(b => b.Id == id);
+            var userId = CurrentUserId;
+            if (userId <= 0) return Unauthorized();
+            var isMaster = User.IsInRole("master");
+            var booking = await _context.Bookings.AsNoTracking()
+                .Where(b => b.Id == id && (b.UserId == userId ||
+                    (isMaster && b.Service != null && b.Service.Master != null
+                        && b.Service.Master.UserId == userId)))
+                .Select(View).FirstOrDefaultAsync();
+            if (booking == null) return NotFound();
+            return Ok(booking);
+        }
 
-            if (booking == null)
-                return NotFound();
+        [HttpGet("user/{userId:int}")]
+        public async Task<ActionResult<List<BookingView>>> GetUserBookings(int userId)
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            if (CurrentUserId != userId) return Forbid();
+            // Отменённые остаются в истории, но не считаются активными.
+            return await ClientBookings(userId).AsNoTracking()
+                .OrderBy(b => b.BookingDate).Select(View).ToListAsync();
+        }
 
-            return booking;
+        [Authorize(Roles = "master")]
+        [HttpGet("master/{userId:int}")]
+        public async Task<ActionResult<List<BookingView>>> GetMasterBookings(int userId)
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            if (CurrentUserId != userId) return Forbid();
+            return await MasterBookings(userId).AsNoTracking()
+                .OrderByDescending(b => b.BookingDate).Select(View).ToListAsync();
+        }
+
+        [Authorize(Roles = "master")]
+        [HttpGet("master/{userId:int}/unread-count")]
+        public async Task<IActionResult> GetUnreadCount(int userId)
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            if (CurrentUserId != userId) return Forbid();
+            var count = await Active(MasterBookings(userId)).CountAsync(b => !b.MasterRead);
+            return Ok(new { count });
+        }
+
+        [Authorize(Roles = "master")]
+        [HttpPatch("{id:int}/read")]
+        public async Task<IActionResult> MarkRead(int id)
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            var changed = await MasterBookings(CurrentUserId).Where(b => b.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.MasterRead, true));
+            return changed == 0 ? NotFound() : NoContent();
+        }
+
+        [Authorize(Roles = "master")]
+        [HttpPatch("master/read-all")]
+        public async Task<IActionResult> MarkAllRead()
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            await Active(MasterBookings(CurrentUserId)).Where(b => !b.MasterRead)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.MasterRead, true));
+            return NoContent();
+        }
+
+        [Authorize(Roles = "master")]
+        [HttpPatch("{id:int}/complete")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> CompleteBooking(int id, CompleteBookingRequest req)
+        {
+            if (CurrentUserId <= 0) return Unauthorized();
+            var comment = (req.Comment ?? "").Trim();
+            if (comment.Length > 2000)
+                return BadRequest(new { message = "Комментарий должен быть не длиннее 2000 символов." });
+
+            var owned = MasterBookings(CurrentUserId).Where(b => b.Id == id);
+            var now = DateTime.UtcNow;
+            // Одним запросом сохраняем статус, время и комментарий. Отменённый
+            // или уже завершённый визит нельзя завершить повторно.
+            var changed = await Active(owned).ExecuteUpdateAsync(s => s
+                .SetProperty(b => b.Status, "completed")
+                .SetProperty(b => b.MasterComment, comment.Length == 0 ? null : comment)
+                .SetProperty(b => b.CompletedAt, (DateTime?)now)
+                .SetProperty(b => b.MasterRead, true));
+            if (changed == 0)
+            {
+                if (!await owned.AnyAsync()) return NotFound();
+                return Conflict(new { message = "Запись уже завершена или отменена. Обновите список." });
+            }
+
+            return Ok(await owned.AsNoTracking().Select(View).SingleAsync());
         }
 
         [HttpPatch("{id:int}/cancel")]
-public async Task<IActionResult> CancelBooking(int id)
-{
-    var booking = await _context.Bookings.FindAsync(id);
-    if (booking == null)
-        return NotFound(new { message = "Запись не найдена" });
-
-    if (booking.Status == "cancelled")
-        return Ok(booking);
-
-    booking.Status = "cancelled";
-    await _context.SaveChangesAsync();
-
-    return Ok(booking);
-}
-
-        // GET: api/Bookings/user/1234567890
-        [HttpGet("user/{userId}")]
-        public async Task<ActionResult<IEnumerable<Booking>>> GetUserBookings(int userId)
+        public async Task<IActionResult> CancelBooking(int id)
         {
-            var bookings = await _context.Bookings
-                .Include(b => b.Service)
-                    .ThenInclude(s => s.Master)
-                .Where(b => b.UserId == userId && b.Status != "cancelled")
-                .OrderBy(b => b.BookingDate)
-                .ToListAsync();
-
-            return bookings;
+            if (CurrentUserId <= 0) return Unauthorized();
+            var owned = ClientBookings(CurrentUserId).Where(b => b.Id == id);
+            // Проверка статуса в UPDATE не позволит отменить завершённый визит,
+            // даже если мастер и клиент нажмут кнопки одновременно.
+            var changed = await Active(owned).ExecuteUpdateAsync(s =>
+                s.SetProperty(b => b.Status, "cancelled"));
+            var booking = await owned.AsNoTracking().Select(View).FirstOrDefaultAsync();
+            if (booking == null) return NotFound();
+            if (changed == 0 && booking.Status != "cancelled")
+                return Conflict(new { message = "Завершённый визит нельзя отменить." });
+            return Ok(booking);
         }
     }
 }

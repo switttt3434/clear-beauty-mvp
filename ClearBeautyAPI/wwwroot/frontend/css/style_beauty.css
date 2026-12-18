@@ -1055,6 +1055,7 @@ input[type="range"] {
     font-size: 10px;
 }
 
+
 .appointment-review-btn {
     display: inline-flex;
     align-items: center;
@@ -2098,3 +2099,94 @@ input[type="range"] {
 .favorite-master { cursor: pointer; }
 .favorite-master .preview-rating { color: #69578e; }
 .favorite-master .preview-price { color: #71569f; font-weight: 600; margin-bottom: 0; }
+
+/* История визитов: единая стилистика кабинетов мастера и клиента */
+.appointment-status.visit-status-completed {
+    background: #e9f4ea;
+    color: #48744f;
+    font-weight: 600;
+}
+.appointment-status.visit-status-pending {
+    background: #f0eafb;
+    color: #71569f;
+}
+.appointment-status.visit-status-cancelled {
+    background: #f8eef2;
+    color: #aa506b;
+}
+.visit-comment {
+    margin-top: 12px;
+    padding: 11px 13px;
+    background: #f3eef9;
+    border: 1px solid #e9dff4;
+    border-radius: 10px;
+    min-width: 0;
+}
+.visit-comment strong {
+    color: #71569f;
+    font-size: 12px;
+    display: block;
+    margin-bottom: 5px;
+}
+.visit-comment p,
+.appointment-info .visit-comment p,
+.cabinet-booking .visit-comment p {
+    color: #40364d;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.booking-history-card {
+    align-items: flex-start;
+    min-width: 0;
+}
+.booking-history-card .appointment-date { flex-shrink: 0; }
+.booking-history-card .appointment-info { min-width: 0; overflow-wrap: anywhere; }
+.booking-history-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.booking-history-actions .appointment-more { cursor: pointer; text-decoration: none; }
+.appointment-cancel {
+    background: #fff0f3;
+    color: #b42348;
+    border: 1px solid #f5c2cf;
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+}
+.appointment-cancel:disabled { opacity: .6; cursor: wait; }
+.booking-preview-title {
+    color: #817b91;
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.bookings-empty {
+    color: #817b91;
+    padding: 20px;
+    grid-column: 1 / -1;
+}
+#bookings-filters button[aria-pressed="true"] {
+    background: #eee8f8;
+    color: #71569f;
+    border-color: #d6c6eb;
+}
+.header-auth-badge {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    margin-left: 6px;
+    padding: 0 5px;
+    font-size: 11px;
+    color: #fff;
+    background: #c0456a;
+}
