@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", async function () {
+document.addEventListener("DOMContentLoaded", async function () {
     // ==========================================
     // 1. ЭЛЕМЕНТЫ СТРАНИЦЫ
     // ==========================================
@@ -148,9 +148,7 @@
         const meta = adminMetaMap[id] || adminMetaMap[String(id)] || {};
         const coords = coordsForMaster({ ...raw, district: raw.district ?? raw.District ?? meta.district, id });
         const distance = haversineKm(userLocation, coords);
-        const services = Array.isArray(raw.services) ? raw.services : (raw.Services || []);
-        const servicePrices = services.map(s => Number(s.price ?? s.Price) || 0).filter(p => p > 0);
-        const minPrice = servicePrices.length ? Math.min(...servicePrices) : (meta.price > 0 ? Number(meta.price) : null);
+        const minPrice = ClearBeautyCards.minPrice(raw);
         const ratingFromMeta = meta.rating != null ? Number(meta.rating) : null;
         const ratingFromApi = raw.rating != null ? Number(raw.rating) : null;
 
@@ -174,8 +172,8 @@
             district: raw.district ?? raw.District ?? meta.district ?? "",
             address: raw.address ?? raw.Address ?? meta.address ?? "",
             lat: coords.lat, lng: coords.lng, distance,
-            rating: ratingFromApi ?? ratingFromMeta ?? (4.5 + (seed % 6) * 0.1),
-            reviewsCount: raw.reviewsCount != null ? raw.reviewsCount : (raw.isLocalMaster ? (raw.reviews || []).length : 8 + (seed % 40)),
+            rating: ratingFromApi ?? ratingFromMeta ?? null,
+            reviewsCount: raw.reviewsCount ?? 0,
             salon: raw.salon || raw.address || raw.Address || meta.address || raw.district || raw.District || meta.district || "",
             imageUrl: resolvedImage || (window.ClearBeautyImages ? ClearBeautyImages.masterPhoto(seed, raw.name) : "images/masters/master-01.jpg"),
             onlineBooking: meta.online != null ? Boolean(meta.online) : (raw.onlineBooking !== false),
@@ -300,11 +298,15 @@
             const adminMetaMap = getAdminMetaMap();
             mastersData = (Array.isArray(raw) ? raw : []).map(item => enrichMaster(item, adminMetaMap));
             mastersData = mergeLocalMasters(mastersData, adminMetaMap);
+            const summary = await ClearBeautyReviews.getSummary().catch(() => new Map());
+            mastersData = ClearBeautyReviews.applySummary(mastersData, summary);
             applyFilters();
         } catch (error) {
             console.error("Ошибка загрузки мастеров:", error);
             const adminMetaMap = getAdminMetaMap();
             mastersData = mergeLocalMasters([], adminMetaMap);
+            const summary = await ClearBeautyReviews.getSummary().catch(() => new Map());
+            mastersData = ClearBeautyReviews.applySummary(mastersData, summary);
             if (mastersData.length) {
                 applyFilters();
                 return;
@@ -351,35 +353,8 @@
         }
 
         data.forEach(master => {
-            const card = document.createElement("div");
-            card.className = "master-card";
-            card.dataset.masterId = master.id;
+            const card = ClearBeautyCards.create(master, favorites.has(String(master.id)));
             card.dataset.category = getMasterCategory(master.specialization);
-
-            const name = master.name || "Без имени";
-            const spec = master.specialization || "Бьюти-мастер";
-            const rating = (master.rating == null || isNaN(master.rating)) ? "—" : Number(master.rating).toFixed(1);
-            const reviews = (master.reviewsCount == null) ? 0 : master.reviewsCount;
-            const distance = (master.distance == null || isNaN(master.distance)) ? "—" : Number(master.distance).toFixed(1);
-            const salon = master.salon || "";
-            const imageUrl = master.imageUrl
-                || (window.ClearBeautyImages ? ClearBeautyImages.masterPhoto(master.id, master.name) : "images/masters/master-01.jpg");
-            const online = master.onlineBooking ? '<span class="online-badge">Онлайн-запись</span>' : "";
-
-            card.innerHTML = `
-                <div class="master-photo">
-                    <img src="${imageUrl}" alt="${name}" onerror="this.onerror=null;this.src='images/masters/master-01.jpg'">
-                    ${online}
-                </div>
-                <div class="master-info">
-                    <button class="favorite" type="button" data-favorite="${master.id}" aria-pressed="false">♡</button>
-                    <h3>${name}</h3>
-                    <p class="master-specialty">${spec}</p>
-                    <div class="master-rating">★ ${rating} <span>(${reviews})</span></div>
-                    <div class="master-location">⌖ ${distance} км${salon ? " · " + salon : ""}</div>
-                    <button class="details-button">Подробнее</button>
-                </div>
-            `;
             mastersGrid.appendChild(card);
         });
 
@@ -389,34 +364,55 @@
     // ==========================================
     // 5. ИЗБРАННОЕ
     // ==========================================
-    const STORAGE_KEY = "clearBeautyFavorites";
-    let favorites = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").filter(id => typeof id === "string" || typeof id === "number");
+    let favorites = new Set();
+    const busyFavorites = new Set();
 
-    function saveFavorites() { localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites)); }
+    async function syncFavorites() {
+        try {
+            favorites = await ClearBeautyFavorites.getIds();
+        } catch (error) {
+            favorites = new Set();
+            console.warn("Не удалось загрузить избранное:", error.message);
+        }
+        updateFavoriteButtons();
+    }
 
     function updateFavoriteButtons() {
         document.querySelectorAll(".master-card").forEach(card => {
             const button = card.querySelector(".favorite");
             if (!button) return;
             const id = String(card.dataset.masterId);
-            const isFav = favorites.includes(id);
-            button.textContent = isFav ? "♥" : "♡";
-            button.classList.toggle("active", isFav);
-            button.setAttribute("aria-pressed", String(isFav));
+            ClearBeautyCards.setHeart(button, favorites.has(id));
+            button.disabled = busyFavorites.has(id);
         });
     }
 
-    document.addEventListener("click", function (event) {
+    document.addEventListener("click", async function (event) {
         const button = event.target.closest(".favorite");
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
         const card = button.closest(".master-card");
+        if (!card) return;
         const id = String(card.dataset.masterId);
-        if (favorites.includes(id)) { favorites = favorites.filter(f => f !== id); }
-        else { favorites.push(id); }
-        saveFavorites();
+        if (busyFavorites.has(id)) return;
+
+        busyFavorites.add(id);
         updateFavoriteButtons();
+        try {
+            if (favorites.has(id)) {
+                await ClearBeautyFavorites.remove(id);
+                favorites.delete(id);
+            } else {
+                await ClearBeautyFavorites.add(id);
+                favorites.add(id);
+            }
+        } catch (error) {
+            ClearBeautyFavorites.handleError(error);
+        } finally {
+            busyFavorites.delete(id);
+            updateFavoriteButtons();
+        }
     });
 
     // ==========================================
@@ -545,13 +541,33 @@
         if (event.target.closest(".map-modal")) return;
         const card = event.target.closest(".master-card");
         if (!card) return;
-        localStorage.setItem("selectedMasterId", card.dataset.masterId);
-        window.location.href = "master_profile.html";
+        ClearBeautyCards.openMaster(card.dataset.masterId);
     });
 
     // ==========================================
     // 9. СТАРТ
     // ==========================================
     updateMapFilterSummary();
-    await loadMasters();
+    await Promise.all([loadMasters(), syncFavorites()]);
+
+    // При возврате со страницы мастера обновляем оценки и состояние сердечек.
+    let refreshing = false;
+    async function refreshCards() {
+        if (refreshing || busyFavorites.size || document.visibilityState !== "visible") return;
+        refreshing = true;
+        try {
+            await syncFavorites();
+            const summary = await ClearBeautyReviews.getSummary();
+            mastersData = ClearBeautyReviews.applySummary(mastersData, summary);
+            if (mastersData.length) applyFilters();
+        } catch (error) {
+            console.warn("Не удалось обновить рейтинг:", error.message);
+        } finally {
+            refreshing = false;
+        }
+    }
+    document.addEventListener("visibilitychange", refreshCards);
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) refreshCards();
+    });
 });

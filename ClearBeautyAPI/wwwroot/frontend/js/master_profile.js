@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const container = document.getElementById("master-profile");
     if (!container) return;
 
-    const masterId = localStorage.getItem("selectedMasterId");
+    const masterId = new URLSearchParams(location.search).get("id") || localStorage.getItem("selectedMasterId");
     if (!masterId) {
         container.innerHTML = `<div class="master-profile-empty"><h2>Мастер не найден</h2><a href="index.html">Вернуться</a></div>`;
         return;
@@ -38,20 +38,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             <div class="master-portfolio-item"><img src="${escapeAttr(src)}" alt="Работа"></div>`).join("")
             : '<p style="color:#888;">Портфолио пока пусто.</p>';
 
-        const reviewsHTML = (master.reviews || []).length
-            ? (master.reviews || []).map(r => `
-            <div class="master-review">
-                <div class="master-review-top">
-                    <span class="master-review-name">${escapeHtml(r.clientName)}</span>
-                    <span class="master-review-date">${new Date(r.createdAt).toLocaleDateString("ru-RU")}</span>
-                </div>
-                <div class="master-review-stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
-                <div class="master-review-text">${escapeHtml(r.text)}</div>
-            </div>`).join("")
-            : '<p style="color:#888;">Отзывов пока нет.</p>';
-
-        const rating = parseFloat(master.rating) || 5;
-        const stars = "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating));
         const isOwn = window.ClearBeautyAuth && ClearBeautyAuth.isMaster()
             && window.ClearBeautyMasterData
             && ClearBeautyMasterData.getCurrent()
@@ -63,7 +49,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <div class="master-profile-info">
                     <h1 class="master-profile-name">${escapeHtml(master.name)}</h1>
                     <div class="master-profile-specialty">${escapeHtml(master.specialization || "Бьюти-мастер")}</div>
-                    <div class="master-profile-rating">${stars} <span>${rating.toFixed(1)} / 5 · ${(master.reviews || []).length} отзывов</span></div>
+                    <div class="master-profile-rating" id="master-rating-summary"><span>Загрузка рейтинга…</span></div>
                     <p class="master-profile-description">${escapeHtml(master.description || "Описание скоро появится.")}</p>
                     ${master.experience ? `<div class="master-profile-experience">Опыт работы: <strong>${escapeHtml(master.experience)}</strong></div>` : ""}
                     ${isOwn ? '<p style="margin-top:12px;"><a href="master_cabinet.html" style="color:#71569f;font-weight:600;">Редактировать профиль</a></p>' : ""}
@@ -84,9 +70,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <h2 class="profile-section-title">Работы мастера</h2>
                 <div class="master-portfolio">${portfolioHTML}</div>
             </section>
-            <section class="profile-section">
-                <h2 class="profile-section-title">Отзывы (${(master.reviews || []).length})</h2>
-                <div class="master-reviews">${reviewsHTML}</div>
+            <section class="profile-section" id="reviews">
+                <h2 class="profile-section-title" id="master-reviews-title">Отзывы</h2>
+                <div id="review-form-container"></div>
+                <div class="master-reviews" id="master-reviews-list" aria-live="polite">
+                    <p class="review-empty">Загрузка отзывов…</p>
+                </div>
             </section>
             <section class="profile-section master-booking" id="booking">
                 <h2 class="profile-section-title">Запись к мастеру</h2>
@@ -95,16 +84,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         `;
 
         bindBookingForm(master);
+        ClearBeautyReviews.initProfile(master);
+        if (location.hash === "#reviews") {
+            document.getElementById("reviews")?.scrollIntoView();
+        }
     } catch (error) {
         container.innerHTML = `<div class="master-profile-empty"><h2>Ошибка</h2><p>${escapeHtml(error.message)}</p></div>`;
     }
 });
 
 async function loadMaster(masterId) {
-    const local = window.ClearBeautyMasterData && ClearBeautyMasterData.getById(masterId);
+    const local = String(masterId).startsWith("local-") && window.ClearBeautyMasterData && ClearBeautyMasterData.getById(masterId);
     if (local) return ClearBeautyMasterData.toCatalogItem(local);
 
-    const response = await fetch(`/api/masters/${masterId}`);
+    const response = await fetch(`/api/masters/${encodeURIComponent(masterId)}`);
     if (!response.ok) throw new Error("Мастер не найден");
     return response.json();
 }

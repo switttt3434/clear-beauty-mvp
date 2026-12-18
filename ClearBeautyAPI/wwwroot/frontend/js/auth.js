@@ -237,6 +237,8 @@ window.ClearBeautyAuth = (function () {
                 userMatchesLogin(u, normalized) && String(u.password || "") === pass
             );
             if (!adminUser) throw new Error("Неверный логин или пароль");
+            // Локальный администратор не должен наследовать чужую серверную сессию.
+            await endServerSession();
             setSession({ userId: adminUser.id, email: adminUser.email, role: "admin" });
             syncProfile(adminUser);
             return adminUser;
@@ -266,8 +268,15 @@ window.ClearBeautyAuth = (function () {
         return user;
     }
 
-    function logout() {
+    async function endServerSession() {
+        const response = await fetch("/api/auth/logout", { method: "POST" });
+        if (!response.ok) throw new Error("Не удалось завершить сеанс. Попробуйте ещё раз.");
+    }
+
+    async function logout() {
+        await endServerSession();
         setSession(null);
+        syncProfile(null);
     }
 
     function requireAuth(nextUrl) {
@@ -328,9 +337,15 @@ window.ClearBeautyAuth = (function () {
 
         const logoutBtn = slot.querySelector("[data-auth-logout]");
         if (logoutBtn) {
-            logoutBtn.addEventListener("click", function () {
-                logout();
-                location.reload();
+            logoutBtn.addEventListener("click", async function () {
+                logoutBtn.disabled = true;
+                try {
+                    await logout();
+                    location.reload();
+                } catch (error) {
+                    alert(error.message);
+                    logoutBtn.disabled = false;
+                }
             });
         }
     }

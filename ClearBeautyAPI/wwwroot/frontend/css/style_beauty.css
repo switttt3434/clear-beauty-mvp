@@ -1980,3 +1980,30 @@ input[type="range"] {
         flex: 1;
     }
 }
+
+/* Реальная стоимость услуг на карточке мастера. */
+.master-price {
+    color: #71569f;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0 0 7px;
+}
+.master-price.price-empty,
+.master-rating.rating-empty {
+    color: #858095;
+    font-size: 10px;
+    font-weight: 400;
+}
+.favorite { cursor: pointer; }
+.favorite:disabled,
+.favorite-heart:disabled { opacity: .55; cursor: wait; }
+.favorites-preview-message {
+    grid-column: 1 / -1;
+    color: #84768f;
+    text-align: center;
+    padding: 15px;
+    font-size: 13px;
+}
+.favorite-master { cursor: pointer; }
+.favorite-master .preview-rating { color: #69578e; }
+.favorite-master .preview-price { color: #71569f; font-weight: 600; margin-bottom: 0; }

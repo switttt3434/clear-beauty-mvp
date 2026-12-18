@@ -416,3 +416,45 @@
         flex-direction: column;
     }
 }
+
+/* Форма отзыва — в том же стиле, что профиль и запись. */
+.review-form, .review-auth-gate {
+    background: #faf8fc;
+    border: 1px solid #f0eaf6;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 22px;
+}
+
+.review-form { display: flex; flex-direction: column; gap: 14px; }
+.review-form-heading, .review-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.review-form-heading strong { font-size: 17px; color: #544663; }
+.review-author, .review-empty, .review-feedback { font-size: 14px; color: #84768f; }
+.review-auth-gate { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: #675975; }
+.review-auth-gate p { margin: 0; }
+.review-login-link { color: #71569f; font-weight: 600; text-decoration: underline; }
+.review-rating-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.review-rating-field legend, .review-text-label { color: #675975; font-size: 14px; }
+.review-star-picker { display: flex; gap: 5px; margin-top: 8px; }
+.review-star { position: relative; display: inline-flex; cursor: pointer; }
+.review-star input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.review-star span { color: #d6a348; font-size: 30px; line-height: 1; padding: 4px; border-radius: 6px; }
+.review-star input:focus-visible + span { outline: 2px solid #9879b8; }
+.review-star:hover span { background: #f1eaf6; }
+.review-text-label { display: flex; flex-direction: column; gap: 9px; }
+.review-text-label textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 100px; padding: 13px 15px; border: 1px solid #e5d9ef; border-radius: 11px; color: #554966; background: white; font: inherit; line-height: 1.5; }
+.review-text-label textarea:focus { outline: 2px solid #b69ad5; outline-offset: 1px; }
+.review-submit { margin: 0; padding: 12px 22px; }
+.review-submit:disabled { opacity: .65; cursor: wait; transform: none; }
+.review-error { color: #a3485a; }
+.master-review-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 550px) {
+    .review-form, .review-auth-gate { padding: 15px; }
+    .review-submit { width: 100%; }
+}

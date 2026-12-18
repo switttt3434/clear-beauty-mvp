@@ -1,5 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using ClearBeautyAPI.Data;
 using ClearBeautyAPI.Models;
 using Microsoft.AspNetCore.Identity;
@@ -47,6 +51,7 @@ namespace ClearBeautyAPI.Controllers
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
+            await SignInUser(user);
             return Ok(new { user.Id, user.Name, user.Email, user.Phone, user.Role });
         }
 
@@ -62,7 +67,43 @@ namespace ClearBeautyAPI.Controllers
             if (verify == PasswordVerificationResult.Failed)
                 return Unauthorized("Неверный email или пароль.");
 
+            await SignInUser(user);
             return Ok(new { user.Id, user.Name, user.Email, user.Phone, user.Role });
+        }
+        [Authorize]
+        [HttpGet("me")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<object>> Me()
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return Unauthorized();
+
+            var user = await _context.Users.AsNoTracking()
+                .Where(u => u.Id == id)
+                .Select(u => new { u.Id, u.Name, u.Role })
+                .FirstOrDefaultAsync();
+            if (user == null) return Unauthorized();
+            return Ok(user);
+        }
+
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return NoContent();
+        }
+
+        private async Task SignInUser(User user)
+        {
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(ClaimTypes.Role, user.Role)
+            }, CookieAuthenticationDefaults.AuthenticationScheme);
+
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity));
         }
     }
 }

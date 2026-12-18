@@ -1,6 +1,9 @@
 document.addEventListener("DOMContentLoaded", function () {
     const params = new URLSearchParams(location.search);
-    const requestedNext = params.get("next");
+    const rawNext = params.get("next");
+    // Возвращаем пользователя только на внутреннюю HTML-страницу.
+    const requestedNext = rawNext && /^[a-zA-Z0-9_-]+\.html(?:[?#].*)?$/.test(rawNext)
+        ? rawNext : null;
     const errorEl = document.getElementById("auth-error");
     const tabs = document.querySelectorAll(".auth-tab");
     const loginForm = document.getElementById("login-form");
@@ -19,7 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
         location.href = defaultNext(user);
     }
 
-    if (ClearBeautyAuth.isLoggedIn()) {
+    if (ClearBeautyAuth.isLoggedIn() && params.get("reauth") !== "1") {
         location.replace(requestedNext || defaultNext(ClearBeautyAuth.getCurrentUser()));
         return;
     }
