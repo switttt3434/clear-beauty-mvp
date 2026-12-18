@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
     const root = document.getElementById("master-cabinet");
     if (!root || !window.ClearBeautyAuth || !window.ClearBeautyMasterData) return;
 
@@ -17,7 +17,49 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const numericUserId = Number(user.id);
+    if (!Number.isInteger(numericUserId) || numericUserId <= 0) {
+        root.innerHTML = `
+            <div class="cabinet-guest">
+                <h2>Ошибка сессии</h2>
+                <p>Выйдите и войдите в аккаунт мастера заново.</p>
+                <a class="cabinet-link" href="auth.html?next=master_cabinet.html">Войти заново</a>
+            </div>`;
+        return;
+    }
+
     let profile = ClearBeautyMasterData.ensureForUser(user);
+
+    try {
+        const res = await fetch(`/api/masters/by-user/${numericUserId}`);
+        if (res.ok) {
+            const dbMaster = await res.json();
+            profile = ClearBeautyMasterData.save({
+                ...profile,
+                id: dbMaster.id,
+                dbId: dbMaster.id,
+                userId: numericUserId,
+                name: dbMaster.name || profile.name,
+                specialization: dbMaster.specialization || "",
+                phone: dbMaster.phone || user.phone || "",
+                salon: dbMaster.district || profile.salon || "",
+                address: dbMaster.address || "",
+                description: dbMaster.description || "",
+                imageUrl: dbMaster.photoUrl || profile.imageUrl || "",
+                services: Array.isArray(dbMaster.services)
+                    ? dbMaster.services.map(s => ({
+                        id: s.id,
+                        name: s.name,
+                        durationMinutes: s.durationMinutes || 60,
+                        price: s.price || 0
+                    }))
+                    : profile.services
+            });
+        }
+    } catch (err) {
+        console.warn("Не удалось загрузить профиль мастера из БД:", err);
+    }
+
     let services = (profile.services || []).map(s => ({ ...s }));
     let portfolio = (profile.portfolio || []).map(p =>
         typeof p === "string" ? { id: Date.now() + Math.random(), imageUrl: p } : { ...p }
@@ -81,8 +123,108 @@ document.addEventListener("DOMContentLoaded", function () {
             </section>`;
     }
 
+    function renderServices() {
+        if (!services.length) {
+            return '<p style="color:#888;font-size:13px;margin:0 0 8px;">Пока нет услуг — добавьте первую.</p>';
+        }
+        return services.map((s, index) => `
+            <div class="cabinet-service-row">
+                <span>${escapeHtml(s.name)}</span>
+                <span>${Number(s.durationMinutes) || 0} мин</span>
+                <span>${Number(s.price) || 0} ₽</span>
+                <button type="button" class="cabinet-remove" data-remove-service="${index}">Удалить</button>
+            </div>
+        `).join("");
+    }
+
+    function renderPortfolio() {
+        if (!portfolio.length) {
+            return '<p style="grid-column:1/-1;color:#888;font-size:13px;margin:0;">Добавьте фото работ для портфолио.</p>';
+        }
+        return portfolio.map((item, index) => `
+            <div class="cabinet-portfolio-item">
+                <img src="${escapeHtml(item.imageUrl)}" alt="Работа">
+                <button type="button" data-remove-portfolio="${index}" title="Удалить">×</button>
+            </div>
+        `).join("");
+    }
+
+    function setStatus(message, isError) {
+        const el = document.getElementById("cabinet-status");
+        if (!el) return;
+        el.textContent = message || "";
+        el.classList.toggle("error", !!isError);
+    }
+
+    function collectProfile() {
+        return {
+            ...profile,
+            userId: numericUserId,
+            id: profile.dbId || profile.id || ClearBeautyMasterData.localId(numericUserId),
+            name: document.getElementById("cabinet-name").value.trim() || profile.name,
+            specialization: document.getElementById("cabinet-spec").value.trim(),
+            description: document.getElementById("cabinet-desc").value.trim(),
+            experience: document.getElementById("cabinet-exp").value.trim(),
+            address: document.getElementById("cabinet-address").value.trim(),
+            salon: document.getElementById("cabinet-salon").value.trim(),
+            imageUrl,
+            services: services.map(s => ({ ...s })),
+            portfolio: portfolio.map(p => ({ ...p }))
+        };
+    }
+
+    async function syncMasterToApi(draft) {
+        const payload = {
+            userId: numericUserId,
+            name: draft.name || "",
+            specialization: draft.specialization || "",
+            phone: user.phone || draft.phone || "",
+            district: draft.salon || draft.district || "",
+            address: draft.address || "",
+            description: draft.description || "",
+            photoUrl: draft.imageUrl || "",
+            services: (draft.services || []).map(s => ({
+                id: Number.isInteger(Number(s.id)) && Number(s.id) < 2147483647 ? Number(s.id) : null,
+                name: s.name,
+                durationMinutes: Number(s.durationMinutes) || 60,
+                price: Number(s.price) || 0
+            }))
+        };
+
+        const res = await fetch("/api/masters/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || `HTTP ${res.status}`);
+        }
+
+        const savedMaster = await res.json();
+
+        if (Array.isArray(savedMaster.services)) {
+            services = savedMaster.services.map(s => ({
+                id: s.id,
+                name: s.name,
+                durationMinutes: s.durationMinutes || 60,
+                price: s.price || 0
+            }));
+        }
+
+        profile = ClearBeautyMasterData.save({
+            ...draft,
+            id: savedMaster.id,
+            dbId: savedMaster.id,
+            services
+        });
+
+        return savedMaster;
+    }
+
     function render() {
-        const unread = ClearBeautyMasterData.getUnreadCount(user.id);
+        const unread = ClearBeautyMasterData.getUnreadCount(numericUserId);
         root.innerHTML = `
             <div class="cabinet-head">
                 <div>
@@ -162,71 +304,29 @@ document.addEventListener("DOMContentLoaded", function () {
         bindEvents();
     }
 
-    function renderServices() {
-        if (!services.length) {
-            return '<p style="color:#888;font-size:13px;margin:0 0 8px;">Пока нет услуг — добавьте первую.</p>';
-        }
-        return services.map((s, index) => `
-            <div class="cabinet-service-row">
-                <span>${escapeHtml(s.name)}</span>
-                <span>${Number(s.durationMinutes) || 0} мин</span>
-                <span>${Number(s.price) || 0} ₽</span>
-                <button type="button" class="cabinet-remove" data-remove-service="${index}">Удалить</button>
-            </div>
-        `).join("");
-    }
-
-    function renderPortfolio() {
-        if (!portfolio.length) {
-            return '<p style="grid-column:1/-1;color:#888;font-size:13px;margin:0;">Добавьте фото работ для портфолио.</p>';
-        }
-        return portfolio.map((item, index) => `
-            <div class="cabinet-portfolio-item">
-                <img src="${escapeHtml(item.imageUrl)}" alt="Работа">
-                <button type="button" data-remove-portfolio="${index}" title="Удалить">×</button>
-            </div>
-        `).join("");
-    }
-
-    function setStatus(message, isError) {
-        const el = document.getElementById("cabinet-status");
-        if (!el) return;
-        el.textContent = message || "";
-        el.classList.toggle("error", !!isError);
-    }
-
-    function collectProfile() {
-        return {
-            ...profile,
-            userId: user.id,
-            id: ClearBeautyMasterData.localId(user.id),
-            name: document.getElementById("cabinet-name").value.trim() || profile.name,
-            specialization: document.getElementById("cabinet-spec").value.trim(),
-            description: document.getElementById("cabinet-desc").value.trim(),
-            experience: document.getElementById("cabinet-exp").value.trim(),
-            address: document.getElementById("cabinet-address").value.trim(),
-            salon: document.getElementById("cabinet-salon").value.trim(),
-            imageUrl,
-            services: services.map(s => ({ ...s })),
-            portfolio: portfolio.map(p => ({ ...p }))
-        };
-    }
-
     function bindEvents() {
-        document.getElementById("cabinet-preview").addEventListener("click", function (e) {
+        document.getElementById("cabinet-preview").addEventListener("click", async function (e) {
             e.preventDefault();
-            const draft = collectProfile();
-            ClearBeautyMasterData.save(draft);
-            localStorage.setItem("selectedMasterId", draft.id);
-            location.href = "master_profile.html";
+            try {
+                const saved = await syncMasterToApi(collectProfile());
+                localStorage.setItem("selectedMasterId", String(saved.id));
+                location.href = `master_profile.html?id=${encodeURIComponent(saved.id)}`;
+            } catch (err) {
+                setStatus(err.message || "Сначала сохраните профиль", true);
+            }
         });
 
-        document.getElementById("cabinet-save").addEventListener("click", function () {
+        document.getElementById("cabinet-save").addEventListener("click", async function () {
+            const btn = this;
+            btn.disabled = true;
             try {
-                profile = ClearBeautyMasterData.save(collectProfile());
-                setStatus("Профиль сохранён");
+                await syncMasterToApi(collectProfile());
+                render();
+                setStatus("Профиль и услуги сохранены в БД");
             } catch (err) {
-                setStatus(err.message || "Не удалось сохранить", true);
+                setStatus(err.message || "Не удалось сохранить в БД", true);
+            } finally {
+                btn.disabled = false;
             }
         });
 
@@ -251,7 +351,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
             services.push({
-                id: Date.now(),
+                id: null,
                 name,
                 durationMinutes: Number.isFinite(durationMinutes) ? durationMinutes : 60,
                 price: Number.isFinite(price) ? price : 0
@@ -295,7 +395,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const markAll = document.getElementById("bookings-mark-all");
         if (markAll) {
             markAll.addEventListener("click", function () {
-                ClearBeautyMasterData.markAllBookingsRead(user.id);
+                ClearBeautyMasterData.markAllBookingsRead(numericUserId);
                 render();
                 if (window.ClearBeautyAuth) ClearBeautyAuth.updateHeader();
             });
@@ -303,7 +403,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         root.querySelectorAll("[data-mark-read]").forEach(btn => {
             btn.addEventListener("click", function () {
-                ClearBeautyMasterData.markBookingRead(user.id, btn.getAttribute("data-mark-read"));
+                ClearBeautyMasterData.markBookingRead(numericUserId, btn.getAttribute("data-mark-read"));
                 render();
                 if (window.ClearBeautyAuth) ClearBeautyAuth.updateHeader();
             });

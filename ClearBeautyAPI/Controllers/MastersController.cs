@@ -239,5 +239,135 @@ namespace ClearBeautyAPI.Controllers
             public int? InitialServicePrice { get; set; }
             public int InitialServiceDuration { get; set; } = 60;
         }
+
+        public class SyncMasterRequest
+        {
+            public int UserId { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Specialization { get; set; } = string.Empty;
+            public string? Phone { get; set; }
+            public string? District { get; set; }
+            public string? Address { get; set; }
+            public string? Description { get; set; }
+            public string? PhotoUrl { get; set; }
+            public List<SyncServiceItem>? Services { get; set; }
+        }
+
+        public class SyncServiceItem
+        {
+            public int? Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public int DurationMinutes { get; set; } = 60;
+            public int Price { get; set; }
+        }
+
+        [HttpGet("by-user/{userId:int}")]
+        public async Task<IActionResult> GetMasterByUser(int userId)
+        {
+            var master = await _context.Masters
+                .Include(m => m.Services)
+                .FirstOrDefaultAsync(m => m.UserId == userId);
+
+            if (master == null)
+                return NotFound(new { message = "Карточка мастера ещё не создана" });
+
+            return Ok(master);
+        }
+
+        [HttpPost("sync")]
+        public async Task<IActionResult> SyncMaster([FromBody] SyncMasterRequest req)
+        {
+            if (req.UserId <= 0)
+                return BadRequest(new { message = "Некорректный userId" });
+
+            if (string.IsNullOrWhiteSpace(req.Name))
+                return BadRequest(new { message = "Укажите имя мастера" });
+
+            var userExists = await _context.Users.AnyAsync(u => u.Id == req.UserId);
+            if (!userExists)
+                return BadRequest(new { message = "Пользователь не найден в БД" });
+
+            var master = await _context.Masters
+                .Include(m => m.Services)
+                .FirstOrDefaultAsync(m => m.UserId == req.UserId);
+
+            var safePhoto = !string.IsNullOrWhiteSpace(req.PhotoUrl) && !req.PhotoUrl.StartsWith("data:")
+                ? req.PhotoUrl.Trim()
+                : null;
+
+            if (master == null)
+            {
+                master = new Master
+                {
+                    UserId = req.UserId,
+                    Name = req.Name.Trim(),
+                    Specialization = req.Specialization?.Trim() ?? string.Empty,
+                    Phone = req.Phone?.Trim() ?? string.Empty,
+                    District = req.District?.Trim() ?? string.Empty,
+                    Address = req.Address?.Trim() ?? string.Empty,
+                    Description = req.Description?.Trim() ?? string.Empty,
+                    PhotoUrl = safePhoto ?? string.Empty
+                };
+                _context.Masters.Add(master);
+            }
+            else
+            {
+                master.Name = req.Name.Trim();
+                master.Specialization = req.Specialization?.Trim() ?? string.Empty;
+                master.Phone = req.Phone?.Trim() ?? string.Empty;
+                master.District = req.District?.Trim() ?? string.Empty;
+                master.Address = req.Address?.Trim() ?? string.Empty;
+                master.Description = req.Description?.Trim() ?? string.Empty;
+                if (safePhoto != null)
+                    master.PhotoUrl = safePhoto;
+            }
+
+            var incoming = (req.Services ?? new List<SyncServiceItem>())
+                .Where(s => !string.IsNullOrWhiteSpace(s.Name))
+                .ToList();
+
+            var incomingIds = incoming
+                .Where(s => s.Id.HasValue && s.Id.Value > 0 && s.Id.Value < int.MaxValue)
+                .Select(s => s.Id!.Value)
+                .ToHashSet();
+
+            var toRemove = master.Services
+                .Where(existing => !incomingIds.Contains(existing.Id))
+                .ToList();
+
+            foreach (var rem in toRemove)
+            {
+                var hasBookings = await _context.Bookings.AnyAsync(b => b.ServiceId == rem.Id);
+                if (!hasBookings)
+                    _context.Services.Remove(rem);
+            }
+
+            foreach (var item in incoming)
+            {
+                Service? existing = null;
+                if (item.Id.HasValue && item.Id.Value > 0)
+                    existing = master.Services.FirstOrDefault(s => s.Id == item.Id.Value);
+
+                if (existing != null)
+                {
+                    existing.Name = item.Name.Trim();
+                    existing.DurationMinutes = item.DurationMinutes > 0 ? item.DurationMinutes : 60;
+                    existing.Price = item.Price >= 0 ? item.Price : 0;
+                }
+                else
+                {
+                    master.Services.Add(new Service
+                    {
+                        Name = item.Name.Trim(),
+                        DurationMinutes = item.DurationMinutes > 0 ? item.DurationMinutes : 60,
+                        Price = item.Price >= 0 ? item.Price : 0
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(master);
+        }
+
     }
 }

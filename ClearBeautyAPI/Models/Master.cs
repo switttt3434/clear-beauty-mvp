@@ -30,6 +30,10 @@ namespace ClearBeautyAPI.Models
         [Column("photo_url")]
         public string? PhotoUrl { get; set; } = string.Empty;
 
+        [Column("user_id")]
+        public int? UserId { get; set; }
+
+        public User? User { get; set; }
         public List<Service> Services { get; set; } = new List<Service>();
     }
 }
