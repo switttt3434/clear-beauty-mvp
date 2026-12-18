@@ -58,22 +58,28 @@ namespace ClearBeautyAPI.Data
                 .OnDelete(DeleteBehavior.Cascade);
             
             modelBuilder.Entity<User>().ToTable("users");
-modelBuilder.Entity<User>().Property(u => u.Id).HasColumnName("id");
-modelBuilder.Entity<User>().Property(u => u.Name).HasColumnName("name");
-modelBuilder.Entity<User>().Property(u => u.Email).HasColumnName("email");
-modelBuilder.Entity<User>().Property(u => u.PasswordHash).HasColumnName("password_hash");
-modelBuilder.Entity<User>().Property(u => u.Phone).HasColumnName("phone");
-modelBuilder.Entity<User>().Property(u => u.Role).HasColumnName("role");
-modelBuilder.Entity<User>().Property(u => u.CreatedAt).HasColumnName("created_at");
+            modelBuilder.Entity<User>().Property(u => u.Id).HasColumnName("id");
+            modelBuilder.Entity<User>().Property(u => u.Name).HasColumnName("name");
+            modelBuilder.Entity<User>().Property(u => u.Email).HasColumnName("email");
+            modelBuilder.Entity<User>().Property(u => u.PasswordHash).HasColumnName("password_hash");
+            modelBuilder.Entity<User>().Property(u => u.Phone).HasColumnName("phone");
+            modelBuilder.Entity<User>().Property(u => u.Role).HasColumnName("role");
+            modelBuilder.Entity<User>().Property(u => u.CreatedAt).HasColumnName("created_at");
 
-modelBuilder.Entity<Booking>().Property(b => b.UserId).HasColumnName("user_id");
+            modelBuilder.Entity<Booking>().Property(b => b.UserId).HasColumnName("user_id");
 
-modelBuilder.Entity<Booking>()
-    .HasOne<User>()
-    .WithMany(u => u.Bookings)
-    .HasForeignKey(b => b.UserId)
-    .HasConstraintName("fk_bookings_user")
-    .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Booking>()
+                .HasOne<User>()
+                .WithMany(u => u.Bookings)
+                .HasForeignKey(b => b.UserId)
+                .HasConstraintName("fk_bookings_user")
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Master>()
+                .HasOne(m => m.User)
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
 
         }
     }
