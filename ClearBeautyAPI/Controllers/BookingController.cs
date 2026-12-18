@@ -27,7 +27,7 @@ namespace ClearBeautyAPI.Controllers
             if (booking == null)
                 return BadRequest("Данные не получены");
 
-            booking.Status = "pending";
+            booking.Status = "new";
             // НЕ перезаписываем BookingDate — берём ту, что прислал клиент
 
 if (booking.BookingDate.Kind == DateTimeKind.Unspecified)
