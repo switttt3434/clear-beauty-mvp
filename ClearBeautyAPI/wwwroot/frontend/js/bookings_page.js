@@ -117,9 +117,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             const salonName = info.salonName || "";
             const statusMeta = getStatusMeta(b.status ?? b.Status);
             const bookingId = b.id ?? b.Id ?? "";
-            const phone = b.clientPhone ?? b.ClientPhone ?? "не указан";
             const priceText = info.price ? ` · ${info.price} ₽` : "";
             const masterHref = info.masterId ? `master_profile.html?id=${encodeURIComponent(info.masterId)}` : "index.html";
+
+            const cancelBtnHtml = statusMeta.key !== "cancelled"
+                ? `<button type="button" class="appointment-cancel" data-cancel="${escapeHtmlBookingsPage(bookingId)}" style="background:#fff0f3;color:#b42348;border:1px solid #f5c2cf;border-radius:8px;padding:6px 12px;cursor:pointer;">Отменить</button>`
+                : "";
 
             return `
                 <article class="appointment-card" data-booking-id="${escapeHtmlBookingsPage(bookingId)}">
@@ -132,9 +135,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                         <p>${escapeHtmlBookingsPage(masterName)}${salonName ? " · " + escapeHtmlBookingsPage(salonName) : ""}${escapeHtmlBookingsPage(priceText)}</p>
                         <p>${escapeHtmlBookingsPage(dateStr)}${timeStr ? " · " + escapeHtmlBookingsPage(timeStr) : ""}</p>
                         <span class="appointment-status">${escapeHtmlBookingsPage(statusMeta.text)}</span>
-                        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                             <a class="text-link" href="${escapeHtmlBookingsPage(masterHref)}">К мастеру</a>
                             <button type="button" class="appointment-more" data-details="${escapeHtmlBookingsPage(bookingId)}">Подробнее</button>
+                            ${cancelBtnHtml}
                         </div>
                     </div>
                 </article>
@@ -154,6 +158,35 @@ document.addEventListener("DOMContentLoaded", async function () {
                     `Мастер: ${info.masterName || "Мастер"}\n` +
                     `Телефон: ${item.clientPhone ?? item.ClientPhone ?? "не указан"}`
                 );
+            });
+        });
+
+        listEl.querySelectorAll(".appointment-cancel").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const id = btn.getAttribute("data-cancel");
+                if (!id) return;
+
+                if (!confirm("Отменить эту запись?")) return;
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/cancel`, {
+                        method: "PATCH"
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                    const target = allBookings.find((x) => String(x.id ?? x.Id) === String(id));
+                    if (target) {
+                        target.status = "cancelled";
+                        target.Status = "cancelled";
+                    }
+
+                    render();
+                } catch (err) {
+                    console.error("Ошибка отмены записи:", err);
+                    alert("Не удалось отменить запись");
+                    btn.disabled = false;
+                }
             });
         });
     };

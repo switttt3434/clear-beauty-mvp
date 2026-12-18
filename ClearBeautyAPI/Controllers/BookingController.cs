@@ -75,6 +75,22 @@ if (!userExists)
             return booking;
         }
 
+        [HttpPatch("{id:int}/cancel")]
+public async Task<IActionResult> CancelBooking(int id)
+{
+    var booking = await _context.Bookings.FindAsync(id);
+    if (booking == null)
+        return NotFound(new { message = "Запись не найдена" });
+
+    if (booking.Status == "cancelled")
+        return Ok(booking);
+
+    booking.Status = "cancelled";
+    await _context.SaveChangesAsync();
+
+    return Ok(booking);
+}
+
         // GET: api/Bookings/user/1234567890
         [HttpGet("user/{userId}")]
         public async Task<ActionResult<IEnumerable<Booking>>> GetUserBookings(int userId)
