@@ -42,7 +42,7 @@ async function buildBookingsLookup() {
         try {
             const res = await fetch("/api/masters");
             if (res.ok) addMasters(await res.json());
-        } catch (_) {}
+        } catch (_) { }
     }
 
     return map;
@@ -50,9 +50,30 @@ async function buildBookingsLookup() {
 
 function getStatusMeta(statusRaw) {
     const s = String(statusRaw ?? "").toLowerCase();
-    if (s === "confirmed") return { key: "confirmed", text: "Запись подтверждена" };
     if (s === "cancelled") return { key: "cancelled", text: "Отменена" };
+    if (s === "completed") return { key: "completed", text: "Завершена" };
+    if (s === "confirmed") return { key: "confirmed", text: "Запись подтверждена" };
     return { key: "new", text: "Запись подтверждена" };
+}
+
+function canLeaveReview(booking) {
+    const status = String(booking.status ?? booking.Status ?? "").toLowerCase();
+    if (status === "cancelled") return false;
+    if (status === "completed") return true;
+
+    const rawDate = booking.bookingDate ?? booking.BookingDate ?? booking.date;
+    const ts = new Date(rawDate).getTime();
+    if (Number.isNaN(ts)) return false;
+
+    // Разрешаем отзыв только после прошедшего визита (через 1 час после начала)
+    return ts + 60 * 60 * 1000 <= Date.now();
+}
+
+function formatBookingTime(booking, date, valid) {
+    const explicitTime = booking.time ?? booking.Time ?? booking.slotTime ?? booking.SlotTime;
+    if (explicitTime) return String(explicitTime).slice(0, 5);
+    if (!valid) return "";
+    return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -89,7 +110,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             const statusKey = getStatusMeta(b.status ?? b.Status).key;
             const ts = new Date(b.bookingDate ?? b.BookingDate).getTime();
             if (activeFilter === "cancelled") return statusKey === "cancelled";
-            if (activeFilter === "upcoming") return statusKey !== "cancelled" && (Number.isNaN(ts) || ts >= now);
+            if (activeFilter === "upcoming") {
+                return statusKey !== "cancelled" && statusKey !== "completed" && (Number.isNaN(ts) || ts >= now);
+            }
             return true;
         });
 
@@ -108,7 +131,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 : "—";
             const dayNum = valid ? date.getDate() : "—";
             const dateStr = valid ? date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : String(rawDate || "");
-            const timeStr = valid ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
+            const timeStr = formatBookingTime(b, date, valid);
 
             const sid = Number(b.serviceId ?? b.ServiceId);
             const info = lookup.get(sid) || {};
@@ -122,7 +145,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                 ? `master_profile.html?id=${encodeURIComponent(info.masterId)}#reviews`
                 : "index.html";
 
-            const cancelBtnHtml = statusMeta.key !== "cancelled"
+            const reviewBtnHtml = canLeaveReview(b)
+                ? `<a class="appointment-review-btn" href="${escapeHtmlBookingsPage(reviewHref)}">Оставить отзыв</a>`
+                : "";
+
+            const cancelBtnHtml = statusMeta.key !== "cancelled" && statusMeta.key !== "completed"
                 ? `<button type="button" class="appointment-cancel" data-cancel="${escapeHtmlBookingsPage(bookingId)}" style="background:#fff0f3;color:#b42348;border:1px solid #f5c2cf;border-radius:8px;padding:6px 12px;cursor:pointer;">Отменить</button>`
                 : "";
 
@@ -138,7 +165,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         <p>${escapeHtmlBookingsPage(dateStr)}${timeStr ? " · " + escapeHtmlBookingsPage(timeStr) : ""}</p>
                         <span class="appointment-status">${escapeHtmlBookingsPage(statusMeta.text)}</span>
                         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <a class="appointment-review-btn" href="${escapeHtmlBookingsPage(reviewHref)}">Оставить отзыв</a>
+                            ${reviewBtnHtml}
                             <button type="button" class="appointment-more" data-details="${escapeHtmlBookingsPage(bookingId)}">Подробнее</button>
                             ${cancelBtnHtml}
                         </div>
