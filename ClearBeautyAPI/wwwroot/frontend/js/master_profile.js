@@ -226,24 +226,70 @@ function bindBookingForm(master) {
     if (!form) return;
 
     const dateInput = document.getElementById("booking-date");
+    const timeSelect = document.getElementById("booking-time");
+    const submitBtn = form.querySelector(".master-booking-submit");
+
     const today = new Date();
     dateInput.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+
+    // Загружаем занятые часы мастера на выбранную дату и блокируем их в списке
+    async function loadBusySlots() {
+        const dateValue = dateInput.value;
+        if (!dateValue || !master?.id) return;
+
+        try {
+            const res = await fetch(
+                `/api/bookings/busy-slots?masterId=${encodeURIComponent(master.id)}&date=${encodeURIComponent(dateValue)}`,
+                { credentials: "include" }
+            );
+            if (!res.ok) return;
+
+            const busyList = await res.json();
+            const busyHours = new Set(
+                (Array.isArray(busyList) ? busyList : [])
+                    .map(iso => new Date(iso))
+                    .filter(d => {
+                        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                        return localDate === dateValue;
+                    })
+                    .map(d => `${String(d.getHours()).padStart(2, "0")}:00`)
+            );
+
+
+            let firstAvailable = null;
+            timeSelect.querySelectorAll("option").forEach(opt => {
+                const slot = opt.value || opt.textContent.replace(" (занято)", "").trim();
+                opt.value = slot;
+                const isBusy = busyHours.has(slot);
+                opt.disabled = isBusy;
+                opt.textContent = isBusy ? `${slot} (занято)` : slot;
+                if (!isBusy && !firstAvailable) firstAvailable = slot;
+            });
+
+            if (timeSelect.selectedOptions[0]?.disabled) {
+                timeSelect.value = firstAvailable || "";
+            }
+        } catch (err) {
+            console.warn("Не удалось загрузить занятые слоты:", err);
+        }
+    }
+
+    dateInput.addEventListener("change", loadBusySlots);
 
     form.addEventListener("submit", async function (e) {
         e.preventDefault();
 
-        const serviceId = parseInt(document.getElementById("booking-service").value);
-        const bookingDate = document.getElementById("booking-date").value;
-        const bookingTime = document.getElementById("booking-time").value;
+        const serviceId = parseInt(document.getElementById("booking-service").value, 10);
+        const bookingDate = dateInput.value;
+        const bookingTime = timeSelect.value;
         const clientName = document.getElementById("booking-name").value;
         const clientPhone = document.getElementById("booking-phone").value;
 
         if (!serviceId || !bookingDate || !bookingTime) {
-            alert("Заполните все поля.");
+            alert("Заполните все поля и выберите свободное время.");
             return;
         }
 
-        // Берём ID из авторизации
         const user = window.ClearBeautyAuth ? ClearBeautyAuth.getCurrentUser() : null;
         if (!user) {
             alert("Сначала войдите в аккаунт.");
@@ -251,18 +297,23 @@ function bindBookingForm(master) {
             return;
         }
 
+        const localDateTime = new Date(`${bookingDate}T${bookingTime}:00`);
+
         const booking = {
             serviceId: serviceId,
-            userId: user.id,                       // ← реальный ID пользователя
+            userId: user.id,
             clientName: clientName,
             clientPhone: clientPhone,
-            bookingDate: bookingDate + "T" + bookingTime + ":00Z"
+            bookingDate: localDateTime.toISOString()
         };
 
+
+        if (submitBtn) submitBtn.disabled = true;
         try {
             const res = await fetch("/api/bookings", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify(booking)
             });
 
@@ -271,20 +322,32 @@ function bindBookingForm(master) {
                 location.href = "auth.html?reauth=1&next=" + encodeURIComponent("master_profile.html" + location.search + "#booking");
                 return;
             }
+
+            if (res.status === 409) {
+                const errData = await res.json().catch(() => ({}));
+                alert(errData.message || "На это время мастер уже занят. Выберите другое время.");
+                await loadBusySlots();
+                return;
+            }
+
             if (!res.ok) {
                 const errText = await res.text();
                 throw new Error(errText || ("Ошибка сервера: " + res.status));
             }
 
             const saved = await res.json();
-
-            // Показываем плашку-подтверждение
             showBookingSuccess(saved, master, bookingDate, bookingTime);
 
+            // Сохраняем выбранную дату и сразу помечаем записанный час как занятый
+            const keepDate = dateInput.value;
             this.reset();
+            dateInput.value = keepDate;
+            await loadBusySlots();
         } catch (err) {
             alert("Ошибка: " + err.message);
             console.error(err);
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
         }
     });
 }

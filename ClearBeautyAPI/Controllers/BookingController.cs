@@ -1,4 +1,4 @@
-using ClearBeautyAPI.Data;
+﻿using ClearBeautyAPI.Data;
 using ClearBeautyAPI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,18 +51,46 @@ namespace ClearBeautyAPI.Controllers
         private static IQueryable<Booking> Active(IQueryable<Booking> query) =>
             query.Where(b => b.Status != "cancelled" && b.Status != "completed");
 
-        [HttpPost]
+                [HttpPost]
         public async Task<ActionResult<BookingView>> CreateBooking(CreateBookingRequest req)
         {
             var userId = CurrentUserId;
             if (userId <= 0) return Unauthorized();
             if (req.UserId.HasValue && req.UserId.Value != userId) return Forbid();
             if (!await _context.Users.AnyAsync(u => u.Id == userId)) return Unauthorized();
-            if (!await _context.Services.AnyAsync(s => s.Id == req.ServiceId))
+
+            var service = await _context.Services
+                .AsNoTracking()
+                .Where(s => s.Id == req.ServiceId)
+                .Select(s => new { s.Id, s.MasterId })
+                .FirstOrDefaultAsync();
+            if (service == null)
                 return BadRequest("Услуга не найдена.");
+
             if (string.IsNullOrWhiteSpace(req.ClientName) || string.IsNullOrWhiteSpace(req.ClientPhone)
                 || req.BookingDate == default)
                 return BadRequest("Укажите имя, телефон, дату и время.");
+
+            var rawStart = req.BookingDate.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(req.BookingDate, DateTimeKind.Utc)
+                : req.BookingDate.ToUniversalTime();
+
+            // Приводим к минутам (без секунд/мс) и проверяем окно ±59 минут (услуга = 1 час).
+            var slotStart = new DateTime(rawStart.Year, rawStart.Month, rawStart.Day,
+                rawStart.Hour, rawStart.Minute, 0, DateTimeKind.Utc);
+            var windowFrom = slotStart.AddMinutes(-59);
+            var windowTo = slotStart.AddMinutes(59);
+
+            var isBusy = await _context.Bookings
+                .AnyAsync(b => b.Service != null
+                    && b.Service.MasterId == service.MasterId
+                    && b.Status != "cancelled"
+                    && b.Status != "completed"
+                    && b.BookingDate >= windowFrom
+                    && b.BookingDate <= windowTo);
+
+            if (isBusy)
+                return Conflict(new { message = "На это время мастер уже занят. Выберите другое время." });
 
             var booking = new Booking
             {
@@ -70,19 +98,52 @@ namespace ClearBeautyAPI.Controllers
                 UserId = userId,
                 ClientName = req.ClientName.Trim(),
                 ClientPhone = req.ClientPhone.Trim(),
-                BookingDate = req.BookingDate.Kind == DateTimeKind.Unspecified
-                    ? DateTime.SpecifyKind(req.BookingDate, DateTimeKind.Utc)
-                    : req.BookingDate.ToUniversalTime(),
+                BookingDate = slotStart,
                 Status = "new",
                 MasterRead = false
             };
+
             _context.Bookings.Add(booking);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new { message = "Этот слот только что заняли. Выберите другое время." });
+            }
 
             var result = await ClientBookings(userId).AsNoTracking()
                 .Where(b => b.Id == booking.Id).Select(View).SingleAsync();
             return CreatedAtAction(nameof(GetBooking), new { id = result.Id }, result);
         }
+
+                [HttpGet("busy-slots")]
+        public async Task<ActionResult<List<DateTime>>> GetBusySlots(
+            [FromQuery] int masterId, [FromQuery] string date)
+        {
+            if (masterId <= 0 || !DateTime.TryParse(date, out var parsedDate))
+                return BadRequest(new { message = "Некорректные параметры masterId или date." });
+
+            var dayStart = new DateTime(parsedDate.Year, parsedDate.Month, parsedDate.Day,
+                0, 0, 0, DateTimeKind.Utc).AddDays(-1);
+            var dayEnd = dayStart.AddDays(3);
+
+            var busySlots = await _context.Bookings
+                .AsNoTracking()
+                .Where(b => b.Service != null
+                    && b.Service.MasterId == masterId
+                    && b.Status != "cancelled"
+                    && b.Status != "completed"
+                    && b.BookingDate >= dayStart
+                    && b.BookingDate < dayEnd)
+                .Select(b => b.BookingDate)
+                .OrderBy(d => d)
+                .ToListAsync();
+
+            return Ok(busySlots);
+        }
+
 
         [HttpGet("{id:int}")]
         public async Task<ActionResult<BookingView>> GetBooking(int id)
