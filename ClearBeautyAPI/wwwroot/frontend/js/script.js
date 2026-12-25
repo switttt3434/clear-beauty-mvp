@@ -128,6 +128,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             return { lat: Number(master.lat), lng: Number(master.lng) };
         }
         const districtKey = String(master.district || "").toLowerCase().trim();
+        // Точка примерная: сдвигаем её от центра района по номеру мастера, чтобы метки не совпадали.
         const base = DISTRICT_COORDS[districtKey] || CITY_CENTER;
         const id = idSeed(master.id);
         const angle = ((id * 47) % 360) * (Math.PI / 180);
@@ -304,6 +305,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         } catch (error) {
             console.error("Ошибка загрузки мастеров:", error);
             const adminMetaMap = getAdminMetaMap();
+            // При сбое загрузки показываем анкеты из браузера. Поэтому каталог может оказаться неполным.
             mastersData = mergeLocalMasters([], adminMetaMap);
             const summary = await ClearBeautyReviews.getSummary().catch(() => new Map());
             mastersData = ClearBeautyReviews.applySummary(mastersData, summary);
@@ -429,6 +431,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     let sortingType = sortingSelect ? sortingSelect.value : "По популярности";
 
     function applyFilters() {
+        // Каждый раз фильтруем полный список, чтобы сброс фильтра вернул скрытые карточки.
         let filtered = mastersData.filter(m => {
             if (searchText && !(m.name + " " + m.specialization + " " + (m.salon || "")).toLowerCase().includes(searchText)) return false;
 
@@ -457,6 +460,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (sortingType.includes("рейтинг")) { filtered.sort((a, b) => b.rating - a.rating); }
         else if (sortingType.includes("расстояни")) { filtered.sort((a, b) => a.distance - b.distance); }
+        // Если цена неизвестна, ставим карточку в конец списка.
         else if (sortingType.includes("цене")) { filtered.sort((a, b) => (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9)); }
 
         renderMasters(filtered);

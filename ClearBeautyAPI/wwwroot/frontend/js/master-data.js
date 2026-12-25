@@ -38,6 +38,7 @@ window.ClearBeautyMasterData = (function () {
     }
 
     function emptyProfile(user) {
+        // Если у мастера ещё нет анкеты, подставляем имя из аккаунта.
         const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "Мастер";
         return {
             id: localId(user.id),
@@ -99,6 +100,7 @@ window.ClearBeautyMasterData = (function () {
         return map[uid];
     }
 
+    // Сохраняем анкету в браузере. Отправкой на сервер занимается кабинет мастера.
     function save(profile) {
         if (!profile || profile.userId == null) throw new Error("Нет профиля мастера");
         const map = readAll();
@@ -147,6 +149,7 @@ window.ClearBeautyMasterData = (function () {
     function getBookingsForUser(userId) {
         if (userId == null) return [];
         const list = readBookingsMap()[String(userId)];
+        // Сортируем копию списка, чтобы сначала показать новые заявки.
         return Array.isArray(list) ? list.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [];
     }
 
@@ -158,6 +161,7 @@ window.ClearBeautyMasterData = (function () {
     }
 
     function getUnreadCount(userId) {
+        // Для счётчика берём только заявки, которые мастер ещё не открыл.
         return getBookingsForUser(userId).filter(b => !b.read).length;
     }
 

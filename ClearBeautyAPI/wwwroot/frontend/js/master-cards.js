@@ -79,6 +79,7 @@ window.ClearBeautyCards = (function () {
     }
 
     function openMaster(id) {
+        // Сохраняем выбранного мастера перед переходом на страницу профиля.
         localStorage.setItem("selectedMasterId", String(id));
         location.href = "master_profile.html?id=" + encodeURIComponent(id);
     }

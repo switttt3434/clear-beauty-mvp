@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function loadBookings() {
         try {
+            // Из записей клиента выбираем ближайшие визиты и последний завершённый визит.
             const res = await fetch(`/api/bookings/user/${userId}`, { cache: "no-store", credentials: "same-origin" });
             if (res.status === 401 || res.status === 403) {
                 container.innerHTML = '<p class="bookings-empty">Сессия закончилась. <a class="text-link" href="auth.html?reauth=1&next=profile_beauty.html">Войдите заново →</a></p>';

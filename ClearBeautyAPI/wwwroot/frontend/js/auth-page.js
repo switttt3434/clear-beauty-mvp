@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (params.get("mode") === "register") switchTab("register");
 
+        // После успешного входа возвращаем пользователя на страницу, с которой он пришёл.
         loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         const data = new FormData(loginForm);
@@ -64,6 +65,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // Ошибку регистрации показываем прямо в форме, чтобы можно было исправить данные.
     registerForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         const data = new FormData(registerForm);

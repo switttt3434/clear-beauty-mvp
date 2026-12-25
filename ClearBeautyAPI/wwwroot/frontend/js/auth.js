@@ -44,6 +44,7 @@ window.ClearBeautyAuth = (function () {
         };
     }
 
+    // Приводим ответ сервера к формату, который используют страницы сайта.
     function normalizeApiUser(apiUser, fallback = {}) {
         const split = splitFullName(apiUser.name);
         return {
@@ -98,6 +99,7 @@ window.ClearBeautyAuth = (function () {
         return readJson(SESSION_KEY, null);
     }
 
+    // По данным сессии браузер определяет, чей профиль показывать.
     function setSession(session) {
         if (!session) localStorage.removeItem(SESSION_KEY);
         else writeJson(SESSION_KEY, session);
@@ -201,6 +203,7 @@ window.ClearBeautyAuth = (function () {
         const fullName = [firstName, lastName].filter(Boolean).join(" ");
         const role = data.asMaster ? "master" : "client";
 
+        // Сначала регистрируем пользователя на сервере, затем сохраняем его данные в браузере.
         const res = await fetch("/api/auth/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -269,6 +272,7 @@ window.ClearBeautyAuth = (function () {
     }
 
     async function endServerSession() {
+        // Завершаем сеанс на сервере, чтобы браузер больше не мог отправлять запросы от имени пользователя.
         const response = await fetch("/api/auth/logout", { method: "POST" });
         if (!response.ok) throw new Error("Не удалось завершить сеанс. Попробуйте ещё раз.");
     }
@@ -336,6 +340,7 @@ window.ClearBeautyAuth = (function () {
         actions.appendChild(slot);
         const masterLink = slot.querySelector("[data-master-bookings]");
         if (masterLink && Number.isInteger(Number(user?.id)) && Number(user.id) > 0) {
+            // Для значка в шапке достаточно узнать число непрочитанных записей.
             fetch(`/api/bookings/master/${Number(user.id)}/unread-count`, { cache: "no-store" })
                 .then(res => res.ok ? res.json() : null)
                 .then(data => {

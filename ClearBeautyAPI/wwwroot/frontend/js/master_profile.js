@@ -102,6 +102,7 @@ async function loadMaster(masterId) {
     const local = String(masterId).startsWith("local-") && window.ClearBeautyMasterData && ClearBeautyMasterData.getById(masterId);
     if (local) {
         // Старые ссылки с local-id переводим на реальную карточку из Neon.
+        // Для анкеты из браузера ищем карточку в базе по номеру пользователя.
         const res = await fetch(`/api/masters/by-user/${encodeURIComponent(local.userId)}`);
         if (res.ok) return res.json();
         if (res.status === 404) return ClearBeautyMasterData.toCatalogItem(local);
@@ -238,6 +239,7 @@ function bindBookingForm(master) {
         if (!dateValue || !master?.id) return;
 
         try {
+            // Получаем занятые часы и переводим время в часовой пояс браузера.
             const res = await fetch(
                 `/api/bookings/busy-slots?masterId=${encodeURIComponent(master.id)}&date=${encodeURIComponent(dateValue)}`,
                 { credentials: "include" }
@@ -274,6 +276,7 @@ function bindBookingForm(master) {
         }
     }
 
+    // При смене даты заново проверяем свободное время.
     dateInput.addEventListener("change", loadBusySlots);
 
     form.addEventListener("submit", async function (e) {
@@ -308,6 +311,7 @@ function bindBookingForm(master) {
         };
 
 
+        // Блокируем повторное нажатие, пока сервер создаёт запись.
         if (submitBtn) submitBtn.disabled = true;
         try {
             const res = await fetch("/api/bookings", {

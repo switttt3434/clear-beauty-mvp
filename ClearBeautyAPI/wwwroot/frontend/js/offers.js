@@ -163,6 +163,7 @@ document.addEventListener("DOMContentLoaded", function () {
         switch (sortSelect.value) {
 
             case "discount":
+                // Сначала показываем самые большие скидки.
                 sortedOffers.sort((a, b) => b.discount - a.discount);
                 break;
 
@@ -197,6 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        // Пока кнопка только показывает условия акции. Запись в базе она не создаёт.
         alert(
             "Вы выбрали предложение:\n\n" +
         offer.title + "\n" +

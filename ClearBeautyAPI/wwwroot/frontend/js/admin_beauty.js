@@ -56,6 +56,7 @@
 
     async function deleteMasterById(id) {
         try {
+            // Даже при сбое запроса карточка исчезнет из списка в этом браузере.
             await fetch(`${API_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
         } catch {
             // Игнорируем ошибку, если DELETE ещё не реализован
@@ -238,6 +239,7 @@
         formData.append('file', file);
 
         isUploadingPhoto = true;
+        // Пока фото загружается, блокируем сохранение, чтобы в форму попал новый адрес снимка.
         if (submitBtn) submitBtn.disabled = true;
         setPhotoPreview(masterPhotoUrlInput?.value, 'Загрузка фото...');
 
@@ -334,6 +336,7 @@
         const savedMetaMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 
         try {
+            // Дополняем карточки с сервера данными из браузера. При ошибке показываем только сохранённые здесь карточки.
             const response = await fetch(API_URL);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -444,6 +447,7 @@
         }, 0);
     });
 
+    // Одна форма отвечает за создание и редактирование. По выбранному мастеру определяем, какую запись сохранить.
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
 

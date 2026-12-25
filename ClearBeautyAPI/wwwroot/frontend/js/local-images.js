@@ -42,6 +42,7 @@ window.ClearBeautyImages = {
         else if (spec.includes("массаж")) preferred = ["images/offers/massage.jpg", "images/offers/face-care.jpg", "images/offers/haircut.jpg"];
         else if (spec.includes("макияж") || spec.includes("визаж")) preferred = ["images/offers/lashes.jpg", "images/offers/face-care.jpg", "images/offers/brows.jpg"];
 
+        // Номер мастера задаёт порядок фото, поэтому при обновлении страницы он сохраняется.
         const shift = Math.abs(Number(id) || 0) % preferred.length;
         return [
             preferred[shift % preferred.length],

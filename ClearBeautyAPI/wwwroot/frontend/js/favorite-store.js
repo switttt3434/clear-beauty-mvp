@@ -19,6 +19,7 @@ window.ClearBeautyFavorites = (function () {
     async function request(path = "", method = "GET") {
         const id = accountId();
         if (!id) throw authError();
+        // Все запросы к избранному проходят здесь, чтобы одинаково обрабатывать ошибки входа.
         const res = await fetch("/api/favorites" + path, {
             method,
             cache: "no-store",
@@ -48,6 +49,7 @@ window.ClearBeautyFavorites = (function () {
         const userId = accountId();
         const ids = await getIds();
         if (!ids.size) return [];
+        // Сервер хранит номера избранных мастеров. Для карточек находим их в общем каталоге.
         const response = await fetch("/api/masters", { cache: "no-store" });
         if (!response.ok) throw new Error("Не удалось загрузить мастеров.");
         const masters = await response.json();

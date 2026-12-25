@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 return;
             }
             container.replaceChildren();
+            // В профиле показываем только две карточки из полного списка избранного.
             for (const master of favorites.slice(0, 2)) {
                 const card = document.createElement("div");
                 card.className = "favorite-master";
@@ -58,6 +59,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
     }
 
+    // По месту клика определяем, какую карточку открыть или убрать из избранного.
     container.addEventListener("click", async function (event) {
         const heart = event.target.closest(".favorite-heart");
         if (heart) {

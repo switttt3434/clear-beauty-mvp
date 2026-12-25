@@ -128,6 +128,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (!confirm("Отменить эту запись?")) return;
             btn.disabled = true;
             try {
+                // Отправляем на сервер номер записи, которую клиент хочет отменить.
                 const res = await fetch(`/api/bookings/${id}/cancel`, { method: "PATCH", credentials: "same-origin" });
                 if (!res.ok) {
                     if (res.status === 401 || res.status === 403) {
@@ -156,6 +157,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function loadBookings() {
         try {
+            // Загружаем записи клиента заново и показываем сначала самые поздние по дате.
             const res = await fetch(`/api/bookings/user/${numericUserId}`, { cache: "no-store", credentials: "same-origin" });
             if (res.status === 401 || res.status === 403) return showLogin();
             if (!res.ok) throw new Error(`HTTP ${res.status}`);

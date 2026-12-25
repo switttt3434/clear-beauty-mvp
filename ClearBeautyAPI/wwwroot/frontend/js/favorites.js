@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
     }
 
+    // Один обработчик на всю сетку работает и после замены карточек.
     container.addEventListener("click", async function (event) {
         const heart = event.target.closest(".favorite");
         if (heart) {
@@ -74,6 +75,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
 
     await load();
+    // После возврата на вкладку учитываем изменения, сделанные на других страницах.
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") load();
     });

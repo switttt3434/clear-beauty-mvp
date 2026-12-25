@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const authed = document.getElementById("profile-authed");
     if (!guest || !authed || !window.ClearBeautyAuth) return;
 
+    // Гостю показываем приглашение войти, а после входа открываем профиль.
     const user = ClearBeautyAuth.getCurrentUser();
     if (!user) {
         guest.hidden = false;
@@ -15,6 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     ClearBeautyAuth.syncProfile(user);
 
+    // Ссылку на кабинет видят только мастера.
     const masterLink = document.getElementById("profile-master-link");
     if (masterLink && ClearBeautyAuth.isMaster(user)) {
         masterLink.hidden = false;

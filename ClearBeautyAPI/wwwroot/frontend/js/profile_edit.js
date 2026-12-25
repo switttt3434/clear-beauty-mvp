@@ -5,6 +5,7 @@
         let data = {};
         try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
 
+        // Данные текущего аккаунта имеют приоритет над сохранёнными полями профиля.
         if (window.ClearBeautyAuth) {
             const user = ClearBeautyAuth.getCurrentUser();
             if (user) {
@@ -55,6 +56,7 @@
 
     let isEditing = false;
 
+    // Первый клик заменяет текст полями ввода, второй проверяет и сохраняет изменения.
     editBtn.addEventListener("click", function () {
         const fields = document.querySelectorAll(".profile-field");
         const map = { "Имя": "firstName", "Фамилия": "lastName", "Телефон": "phone", "Электронная почта": "email" };
@@ -105,6 +107,7 @@
             input.replaceWith(strong);
         });
 
+        // Обновляем профиль в браузере и сразу показываем новое имя в шапке.
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         if (window.ClearBeautyAuth && ClearBeautyAuth.isLoggedIn()) {
             ClearBeautyAuth.updateCurrentUser({

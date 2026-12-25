@@ -37,6 +37,7 @@
     function saveSettings(next) {
         const id = userId();
         if (!id) return;
+        // Меняем настройки только текущего пользователя, сохраняя выбор остальных.
         const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
         all[id] = next;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
@@ -134,6 +135,7 @@
             feedback.classList.remove("settings-error", "settings-success");
 
             try {
+                // Пароль меняем через сервер. В браузере остаются только настройки интерфейса.
                 const response = await fetch("/api/auth/change-password", {
                     method: "POST",
                     credentials: "include",

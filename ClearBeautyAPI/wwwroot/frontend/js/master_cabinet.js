@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     let profile = ClearBeautyMasterData.ensureForUser(user);
 
     try {
+        // Ищем карточку по аккаунту мастера: у карточки и пользователя разные номера.
         const res = await fetch(`/api/masters/by-user/${numericUserId}`);
         if (res.ok) {
             const dbMaster = await res.json();
@@ -164,6 +165,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     async function bookingRequest(url, options = {}) {
+        // Здесь обрабатываем ответы сервера для всех действий с записями.
         const res = await fetch(url, { cache: "no-store", credentials: "same-origin", ...options });
         if (res.status === 401 || res.status === 403) {
             bookings = [];
@@ -268,6 +270,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             const id = Number(form.dataset.completeForm);
             const input = form.querySelector("textarea");
             input.addEventListener("input", () => completionDrafts.set(id, { comment: input.value }));
+            // Каждая форма относится к одному визиту, поэтому изменения отправляем для конкретной записи.
             form.addEventListener("submit", e => {
                 e.preventDefault();
                 if (!completionDrafts.has(id)) return;
@@ -462,6 +465,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             </section>
         `;
 
+        // После замены содержимого кабинета заново подключаем кнопки и поля.
         bindEvents();
         bindBookingEvents();
     }
@@ -470,6 +474,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("cabinet-preview").addEventListener("click", async function (e) {
             e.preventDefault();
             try {
+                // Перед просмотром сохраняем форму, чтобы открыть актуальную карточку по номеру из базы.
                 const saved = await syncMasterToApi(collectProfile());
                 localStorage.setItem("selectedMasterId", String(saved.id));
                 location.href = `master_profile.html?id=${encodeURIComponent(saved.id)}`;

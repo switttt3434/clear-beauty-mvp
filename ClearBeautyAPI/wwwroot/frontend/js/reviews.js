@@ -2,6 +2,7 @@ window.ClearBeautyReviews = (function () {
     const api = "/api/reviews";
 
     async function getSummary() {
+        // Для каталога запрашиваем общие оценки мастеров без текста каждого отзыва.
         const response = await fetch(api + "/summary", { cache: "no-store" });
         if (!response.ok) throw new Error("Не удалось загрузить рейтинг");
         const rows = await response.json();
@@ -45,6 +46,7 @@ window.ClearBeautyReviews = (function () {
         const active = bookings.filter(b => String(b.status ?? b.Status ?? "").toLowerCase() !== "cancelled");
         if (!active.length) return false;
 
+        // Сверяем карточку мастера с данными каталога, чтобы найти визиты к нему.
         const mastersResponse = await fetch("/api/masters", { cache: "no-store" });
         if (!mastersResponse.ok) return false;
         const masters = await mastersResponse.json();
@@ -174,6 +176,7 @@ window.ClearBeautyReviews = (function () {
             feedback.textContent = "Публикуем…";
             feedback.classList.remove("review-error");
             try {
+                // Отправляем оценку и текст для выбранного мастера.
                 const response = await fetch(reviewUrl(master), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
